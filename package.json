@@ -1,0 +1,9 @@
+{
+  "name": "mar-das-frutas-online",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Servidor multijogador do Mar das Frutas (sem dependências)",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}

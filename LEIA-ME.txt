@@ -1,0 +1,26 @@
+MAR DAS FRUTAS - VERSAO ONLINE PARA PC
+=======================================
+
+OPCAO A - So colocar o jogo na internet (SEM multijogador, 100% gratis)
+  1. Entre em https://app.netlify.com/drop  (ou crie conta no itch.io)
+  2. Arraste a pasta inteira (ou so o index.html). Pronto: voce recebe um link.
+  3. No itch.io: "Upload new project" > tipo "HTML" > envie um .zip contendo index.html.
+  Obs: assim cada pessoa joga sozinha (o contador online nao aparece).
+
+OPCAO B - Com multijogador (varios jogadores se veem no mesmo mar)
+  Precisa de um servidor Node.js. Gratis para comecar no Render.com:
+  1. Crie um repositorio no GitHub e envie estes 3 arquivos: index.html, server.js, package.json
+  2. Em render.com: New > Web Service > conecte o repositorio
+     Build Command: (vazio)    Start Command: node server.js
+  3. Quando terminar, o link do Render e o jogo online. Mande o link aos amigos.
+  (Plano gratis do Render "dorme" apos inatividade; o 1o acesso demora ~1 minuto.)
+
+TESTAR NO SEU PC
+  Instale Node.js (nodejs.org), abra o terminal nesta pasta e rode:  node server.js
+  Abra http://localhost:3000 em duas abas para ver os dois jogadores.
+
+COMO FUNCIONA
+  - Jogadores aparecem com nome (Pirata123) e andam/atacam em tempo real.
+  - Inimigos, ilhas e progresso continuam locais de cada jogador (salvo no navegador).
+  - Abrir o index.html direto do disco = modo solo.
+  - Trocar nome: no console do navegador: localStorage.setItem('mdf_name','SeuNome') e recarregar.
