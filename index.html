@@ -5269,7 +5269,7 @@ requestAnimationFrame(frame);
     for (i = 0; i < m.p.length; i++) {
       s = m.p[i]; seen[s.i] = 1; r = remotes[s.i] || addRemote(s);
       if (r.name !== s.n) { r.h.g.remove(r.tag); r.tag = tagSprite(s.n); r.h.g.add(r.tag); r.name = s.n; }
-      r.tx = s.x; r.ty = s.y; r.tz = s.z; r.tf = s.f; r.sw = s.a; r.last = Date.now();
+      r.tx = s.x; r.ty = s.y; r.tz = s.z; r.tf = s.f; r.sw = s.a; r.last = Date.now(); r.fr = s.fr; r.m = !!s.m; r.md = !!s.md;
       r.h.g.visible = true;
     }
     for (var k in remotes) if (!seen[k]) delRemote(k);
@@ -5295,6 +5295,40 @@ requestAnimationFrame(frame);
     if (!ws || ws.readyState !== 1) return;
     ws.send(JSON.stringify({ t: 'u', n: pname, x: +P.x.toFixed(2), y: +P.y.toFixed(2), z: +P.z.toFixed(2), f: +P.face.toFixed(2), a: P.swing ? 1 : 0, m: P.mode > 0, md: P.boat, fr: save.act || '', hp: Math.round(P.hp), mh: Math.round(P.maxHp), lv: save.lvl }));
   }
+  var RFORMS = { dragao: 1, fenix: 1, lobo: 1, tigre: 1, urso: 1, aguia: 1 };
+  function updPowers(r, dt, sp, air) {
+    var id = r.fr, on = !!(r.m && RFORMS[id] && !r.md), k, f;
+    r.forms = r.forms || {};
+    for (k in RFORMS) {
+      f = r.forms[k];
+      if (on && id === k) {
+        if (!f) { f = r.forms[k] = (k === 'dragao') ? makeDragon() : (ZOAN[k] ? makeAnimal(k) : makeForm(k)); r.h.g.add(f.g); }
+        f.g.visible = true;
+        if (k === 'dragao') f.update(dt, air, sp, false); else if (ZOAN[k]) f.update(dt, air, sp); else f.update(dt, air);
+      } else if (f) f.g.visible = false;
+    }
+    r.h.body.visible = !on;
+    var ts = on ? (id === 'fenix' ? 1.28 : 1) : 1, sc = r.h.g.scale.x + (ts - r.h.g.scale.x) * Math.min(1, dt * 6); r.h.g.scale.setScalar(sc);
+    /* fogo nos punhos (Fruta da Chama) */
+    var fire = id === 'chama' && !r.md;
+    [r.h.hand, r.h.armL && r.h.armL.hand].forEach(function (h, hi) {
+      if (!h) return;
+      var fl = h.userData.flame || (fire ? makeFlame(h) : null); if (!fl) return;
+      fl.visible = fire; if (!fire) return;
+      var big = r.m ? 1.5 : 1, tt = r.t2 = (r.t2 || 0) + dt * 0.5;
+      fl.userData.cones.forEach(function (c, i) {
+        var kk = 0.8 + 0.35 * Math.sin(tt * (14 + i * 3) + c.userData.ph) + 0.15 * Math.sin(tt * 31 + i);
+        c.scale.set(big * (0.9 + 0.2 * Math.sin(tt * 20 + i)), big * kk * 1.2, big * (0.9 + 0.2 * Math.cos(tt * 18 + i)));
+      });
+      fl.userData.glow.scale.setScalar(2.2 * big);
+    });
+    /* aura do modo elemental */
+    if (r.m && id && FRUITS[id]) {
+      r.ac = (r.ac || 0) + dt * 40;
+      while (r.ac > 1) { r.ac -= 1; var an = Math.random() * 6.283, rr = 0.3 + Math.random() * 0.5; elemTrail(id, r.x + Math.cos(an) * rr, r.y + Math.random() * 2.2, r.z + Math.sin(an) * rr, 1, 0, 0); }
+      r.ar = (r.ar || 0) + dt; if (r.ar > 0.8) { r.ar = 0; ringFx(r.x, r.y, r.z, 2.4, FRUITS[id].col, 0.5); }
+    }
+  }
   function smr2(o, v, k) { if (o) o.rotation.x += (v - o.rotation.x) * k; }
   function loop(now) {
     requestAnimationFrame(loop);
@@ -5308,6 +5342,7 @@ requestAnimationFrame(frame);
       r.t += dt * Math.min(sp, 9) * 1.4; var sw = Math.sin(r.t) * 0.7, mv = sp > 1.2, kk = Math.min(1, dt * 14);
       smr2(r.h.legL, mv ? sw : 0, kk); smr2(r.h.legR, mv ? -sw : 0, kk); smr2(r.h.armL, mv ? -sw : 0, kk);
       smr2(r.h.armR, r.sw ? -1.6 : (mv ? sw : 0), kk);
+      try { updPowers(r, dt, sp, Math.abs(r.ty - r.y) > 0.4); } catch (e) {}
       if (Date.now() - r.last > 5000) delRemote(id);
     }
   }
