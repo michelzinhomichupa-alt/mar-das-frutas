@@ -148,7 +148,7 @@ kbd{display:inline-block;background:#26466b;border-bottom:3px solid #0a1c30;bord
     </div>
     <div id="goal" class="panel"></div>
     <div id="top-r">
-      <div id="coinBox" class="panel"><span id="coinT">0</span></div>
+      <div id="coinBox" class="panel" style="display:none"><span id="coinT">0</span></div>
       <div id="islandName" class="panel">Mar Aberto</div>
       <canvas id="mini" width="140" height="140"></canvas>
     </div>
@@ -1121,20 +1121,20 @@ function makeWaterNormal() {
   var tx = new THREE.CanvasTexture(cv); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.anisotropy = 8; return tx;
 }
 var WREP = 70, waterTex = makeWaterNormal(); waterTex.repeat.set(WREP, WREP);
-var sea = new THREE.Mesh(seaGeo, new THREE.MeshStandardMaterial({ color: 0x1590d0, emissive: 0x0b3a5c, roughness: 0.08, metalness: 0.15, transparent: true, opacity: 0.88, normalMap: waterTex, normalScale: new THREE.Vector2(0.55, 0.55), envMap: envTex, envMapIntensity: 1.0 }));
+var sea = new THREE.Mesh(seaGeo, new THREE.MeshStandardMaterial({ color: 0x1590d0, emissive: 0x0b3a5c, roughness: 0.08, metalness: 0.15, transparent: true, opacity: 0.88, normalMap: waterTex, normalScale: new THREE.Vector2(0.9, 0.9), envMap: envTex, envMapIntensity: 1.0 }));
 sea.frustumCulled = false; scene.add(sea);
 /* segunda camada de ondulação, em outra escala e direção, para o mar parecer vivo */
 var SEA2 = SEA_S * 0.5, REP2 = SEA2 / 15, ripTex = waterTex.clone(); ripTex.needsUpdate = true; ripTex.repeat.set(REP2, REP2);
 var sea2 = new THREE.Mesh(new THREE.PlaneGeometry(SEA2, SEA2), new THREE.MeshStandardMaterial({ color: 0xc8f4ff, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.26, normalMap: ripTex, normalScale: new THREE.Vector2(0.9, 0.9), envMap: envTex, envMapIntensity: 1.6, depthWrite: false }));
 sea2.rotation.x = -Math.PI / 2; sea2.renderOrder = 1; sea2.frustumCulled = false; scene.add(sea2);
 var T = 0;
-function wave(x, z, t) { return Math.sin(x * 0.045 + t * 0.9) * 0.16 + Math.sin(z * 0.06 - t * 1.1) * 0.14 + Math.sin((x + z) * 0.11 + t * 1.7) * 0.05; }
+function wave(x, z, t) { return Math.sin(x * 0.045 + t * 0.9) * 0.36 + Math.sin(z * 0.06 - t * 1.1) * 0.32 + Math.sin((x + z) * 0.11 + t * 1.7) * 0.18 + Math.sin((x - z) * 0.085 - t * 1.4) * 0.12; }
 function updSea() {
   var cx = Math.round(camera.position.x / SEA_STEP) * SEA_STEP, cz = Math.round(camera.position.z / SEA_STEP) * SEA_STEP;
   sea.position.set(cx, 0, cz);
   for (var i = 0; i < seaPos.count; i++) seaPos.setY(i, wave(seaBX[i] + cx, seaBZ[i] + cz, T));
   seaPos.needsUpdate = true; seaGeo.computeVertexNormals();
-  waterTex.offset.set(cx / SEA_S * WREP + T * 0.012, -cz / SEA_S * WREP + T * 0.007);
+  waterTex.offset.set(cx / SEA_S * WREP + T * 0.03, -cz / SEA_S * WREP + T * 0.018);
   sea2.position.set(cx, 0.38, cz); ripTex.offset.set(cx / SEA2 * REP2 - T * 0.02, -cz / SEA2 * REP2 + T * 0.013);
 }
 /* horizonte: oceano distante */
@@ -4363,9 +4363,9 @@ function updBoat(dt) {
   var fx = Math.sin(boat.h), fz = Math.cos(boat.h), nx = boat.x + fx * boat.sp * dt, nz = boat.z + fz * boat.sp * dt;
   function boatHit(cx, cz) {
     var res = false;
-    [[7, 0], [3.5, 1.5], [3.5, -1.5], [0, 1.6], [0, -1.6], [-5, 0]].forEach(function (s) {
+    [[10, 0], [8, 2], [8, -2], [4, 2.4], [4, -2.4], [0, 2.4], [0, -2.4], [-5, 0], [-5, 2], [-5, -2], [14, 0]].forEach(function (s) {
       var px = cx + fx * s[0] + fz * s[1], pz = cz + fz * s[0] - fx * s[1];
-      if (terrainH(px, pz) > -0.3) res = true;
+      if (terrainH(px, pz) > -1.2) res = true;
     });
     return res;
   }
@@ -5101,8 +5101,19 @@ function buildNavy() {
   ];
   spec.forEach(function (sp) {
     var I = ISL.filter(function (q) { return q.id === sp.isl; })[0]; if (!I) return;
+    var base = I.R + sp.rad * 0.7 + (sp.big ? 30 : 0), margin = sp.big ? 34 : 22, rad = null, offs = [0, 15, -15, 30, -30, 50, -50, 75, 100, 130, 170], oi;
+    function routeClear(r) {
+      for (var d = 0; d < 360; d += 2) {
+        var an = d * Math.PI / 180, cx = I.cx + Math.cos(an) * r, cz = I.cz + Math.sin(an) * r;
+        for (var q = 0; q < 8; q++) { var qa = q * Math.PI / 4; if (terrainH(cx + Math.cos(qa) * margin, cz + Math.sin(qa) * margin) > -3) return false; }
+        if (terrainH(cx, cz) > -3) return false;
+      }
+      return true;
+    }
+    for (oi = 0; oi < offs.length && rad === null; oi++) if (base + offs[oi] > I.R + margin && routeClear(base + offs[oi])) rad = base + offs[oi];
+    if (rad === null) return;
     var sh = makeNavyShip(sp.big); scene.add(sh);
-    navy.push({ g: sh, I: I, rad: I.R + sp.rad * 0.7 + (sp.big ? 30 : 0), spd: sp.spd, a: sp.a0, dir: sp.dir, big: sp.big, cd: 3 + Math.random() * 3, hp: 1, x: 0, z: 0 });
+    navy.push({ g: sh, I: I, rad: rad, spd: sp.spd, a: sp.a0, dir: sp.dir, big: sp.big, cd: 3 + Math.random() * 3, hp: 1, x: 0, z: 0 });
   });
 }
 function updNavy(dt) {
@@ -5244,7 +5255,7 @@ requestAnimationFrame(frame);
   if (!/^https?:$/.test(location.protocol)) return; // arquivo local = modo solo
   var ws = null, myId = 0, remotes = {}, retry = 0, online = 1, lastT = 0, alive = true;
   var hud = document.createElement('div');
-  hud.style.cssText = 'position:fixed;right:10px;top:10px;z-index:30;padding:4px 10px;border-radius:12px;background:rgba(10,20,40,.6);color:#fff;font:600 13px system-ui,sans-serif;pointer-events:none';
+  hud.style.cssText = 'position:fixed;right:10px;top:150px;z-index:30;padding:4px 10px;border-radius:12px;background:rgba(10,20,40,.6);color:#fff;font:600 13px system-ui,sans-serif;pointer-events:none';
   hud.textContent = '🌐 conectando…'; document.body.appendChild(hud);
   var pname = 'Pirata';
   try { pname = localStorage.getItem('mdf_name') || ''; if (!pname) { pname = 'Pirata' + Math.floor(100 + Math.random() * 900); localStorage.setItem('mdf_name', pname); } } catch (e) { pname = 'Pirata' + Math.floor(100 + Math.random() * 900); }
@@ -5273,7 +5284,7 @@ requestAnimationFrame(frame);
       r.h.g.visible = true;
     }
     for (var k in remotes) if (!seen[k]) delRemote(k);
-    hud.textContent = '🌐 ' + online + (online === 1 ? ' jogador' : ' jogadores') + ' online · v3';
+    hud.textContent = '🌐 ' + online + (online === 1 ? ' jogador' : ' jogadores') + ' online · v4';
   }
   function connect() {
     if (!alive) return;
