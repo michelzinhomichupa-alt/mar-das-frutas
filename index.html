@@ -2825,6 +2825,7 @@ function buildShip(g) {
 
 /* barco */
 var boat = { x: DOCK.bx, z: 5, h: Math.PI / 2, sp: 0, y: 0, turn: 0, sails: null, flag: null, g: new THREE.Group() };
+(function () { for (var k = 0; k < 60 && boatHullHit(boat.x, boat.z, 1, 0); k++) boat.x += 2; })();
 (function () {
   var g = boat.g; if (buildShip(g)) { g.rotation.order = 'YXZ'; scene.add(g); return; }
   var wood = stdMat(0x8a5a2e, 0.85), dark = stdMat(0x5a3a1a, 0.9);
@@ -4400,8 +4401,8 @@ function updPlayer(dt) {
   }
   var wingy = P.mode > 0 && isWing(save.act);
   if (P.ground) P.airJ = 0;
-  if (P.jumpBuf > 0 && P.coyote > 0) { P.vy = 12; P.jumpBuf = 0; P.coyote = 0; P.ground = false; P.airJ = 0; sfx('jump'); }
-  else if (P.jumpBuf > 0 && !P.ground && !wingy && (P.airJ || 0) < 10) {
+  if (P.jumpBuf > 0 && P.coyote > 0) { P.vy = P.swim ? 9 : 12; P.jumpBuf = 0; P.coyote = 0; P.ground = false; P.airJ = 0; sfx('jump'); }
+  else if (P.jumpBuf > 0 && !P.ground && !wingy && !P.swim && (P.airJ || 0) < 10) {
     /* pulo no ar (até 3 vezes): degrau de ar com anel de energia sob os pés */
     P.airJ = (P.airJ || 0) + 1; P.vy = 11.5 + P.airJ * 0.6; P.jumpBuf = 0; sfx('jump'); sfx('dash');
     ringFx(P.x, P.y + 0.1, P.z, 3.4, P.hArm > 0 ? 0xff2040 : 0xbfe8ff, 0.4); ringFx(P.x, P.y + 0.1, P.z, 1.8, 0xffffff, 0.3);
@@ -4452,6 +4453,15 @@ function collectFruit(id, silent) {
 }
 
 /* barco */
+function boatHullHit(cx, cz, fx, fz) {
+  var res = false;
+  [[10, 0], [8, 2], [8, -2], [4, 2.4], [4, -2.4], [0, 2.4], [0, -2.4], [-5, 0], [-5, 2], [-5, -2], [14, 0]].forEach(function (s) {
+    var px = cx + fx * s[0] + fz * s[1], pz = cz + fz * s[0] - fx * s[1];
+    if (terrainH(px, pz) > -1.2) res = true;
+    if (navyDecks.length && navyRectHit(px, pz, 0, 0.8, false)) res = true;
+  });
+  return res;
+}
 function updBoat(dt) {
   var ix = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + joyVec.x, thr = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - joyVec.y;
   var target = thr > 0 ? 44 : (thr < 0 ? -10 : 0);
@@ -4461,19 +4471,17 @@ function updBoat(dt) {
   boat.turn = (boat.turn || 0) + (tr - (boat.turn || 0)) * Math.min(1, dt * 3);
   boat.h += boat.turn * dt;
   var fx = Math.sin(boat.h), fz = Math.cos(boat.h), nx = boat.x + fx * boat.sp * dt, nz = boat.z + fz * boat.sp * dt;
-  function boatHit(cx, cz) {
-    var res = false;
-    [[10, 0], [8, 2], [8, -2], [4, 2.4], [4, -2.4], [0, 2.4], [0, -2.4], [-5, 0], [-5, 2], [-5, -2], [14, 0]].forEach(function (s) {
-      var px = cx + fx * s[0] + fz * s[1], pz = cz + fz * s[0] - fx * s[1];
-      if (terrainH(px, pz) > -1.2) res = true;
-      if (navyDecks.length && navyRectHit(px, pz, 0, 0.8, false)) res = true;
-    });
-    return res;
-  }
+  function boatHit(cx, cz) { return boatHullHit(cx, cz, fx, fz); }
   if (!boatHit(nx, nz)) { boat.x = nx; boat.z = nz; }
   else if (!boatHit(nx, boat.z)) { boat.x = nx; boat.sp *= 0.985; }
   else if (!boatHit(boat.x, nz)) { boat.z = nz; boat.sp *= 0.985; }
-  else { boat.sp *= -0.25; boat.x -= fx * 0.4; boat.z -= fz * 0.4; if (Math.abs(boat.sp) > 4) sfx('hit'); }
+  else if (boatHit(boat.x, boat.z) && terrainH(nx, nz) < -0.6 && Math.abs(boat.sp) > 0.2) { boat.x = nx; boat.z = nz; } /* encalhado: deixa sair para a água */
+  else {
+    var bsp = boat.sp; boat.sp *= -0.25;
+    var bx2 = boat.x - fx * 0.4, bz2 = boat.z - fz * 0.4;
+    if (!boatHit(bx2, bz2)) { boat.x = bx2; boat.z = bz2; } else boat.sp = 0;
+    if (Math.abs(bsp) > 4) sfx('hit');
+  }
   P.x = boat.x; P.z = boat.z; P.y = boat.y + 1.1; P.face = boat.h; P.vx = P.vz = 0;
   var asp = Math.abs(boat.sp);
   if (asp > 2) {
@@ -4847,7 +4855,7 @@ window.addEventListener('keydown', function (e) {
   if (e.code === 'KeyI') { if (ui.open === 'inv') closeAll(); else if (!ui.open) openInv(); return; }
   if (ui.open) return;
   keys[e.code] = true;
-  if (e.code === 'Space') { P.jumpBuf = 0.14; }
+  if (e.code === 'Space' && !e.repeat) { P.jumpBuf = 0.14; }
   if (e.code === 'KeyE') {
     if (interactTarget()) interact();
     else if (hasFruit() && !P.dead && !P.boat) {
@@ -5159,41 +5167,133 @@ function navyFigure(G, x, y, z, sc, captain, face) {
   }
   return { g: f, a1: arm1, a2: arm2, ph: Math.random() * 6.28, y0: y };
 }
+var plankTexC = null;
+function plankTex(base, dark, horiz) {
+  var cv = document.createElement('canvas'); cv.width = cv.height = 128; var g = cv.getContext('2d');
+  g.fillStyle = base; g.fillRect(0, 0, 128, 128);
+  for (var k = 0; k < 8; k++) {
+    var y = k * 16; g.fillStyle = 'rgba(' + (k % 2 ? '0,0,0,.10' : '255,255,255,.07') + ')'; g.fillRect(0, y, 128, 16);
+    g.fillStyle = dark; g.fillRect(0, y, 128, 1.6);
+    for (var j = 0; j < 3; j++) { var x = ((k * 37 + j * 53) % 128); g.fillRect(x, y, 1.4, 16); }
+  }
+  var t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+function navyHullGeo(L, Wd, Hh, S) {
+  var NS = 30, H = 4, NP = H * 2 + 1, pos = [], uv = [], idx = [], i, j;
+  for (i = 0; i <= NS; i++) {
+    var u = i / NS, z = -0.5 * L + L * u, f, tb = Math.max(0, (z - 0.2 * L) / (0.3 * L)), ts = Math.max(0, (-0.4 * L - z) / (0.1 * L));
+    f = tb > 0 ? Math.pow(Math.max(0, 1 - tb * tb), 0.55) * 0.97 + 0.03 : 1 - 0.2 * ts * ts;
+    var w = Wd * 0.5 * f, top = Hh + 0.55 * S * Math.pow(tb, 1.5) + 0.3 * S * ts, keel = -1.1 * S + 1.15 * S * tb * tb + 0.6 * S * ts;
+    for (j = 0; j < NP; j++) {
+      var sd = j <= H ? 1 : -1, q = j <= H ? j / H : (NP - 1 - j) / H, an = q * Math.PI / 2;
+      pos.push(sd * w * Math.pow(Math.cos(an), 0.55), top - (top - keel) * Math.sin(an), z);
+      uv.push(j / (NP - 1) * 2, u * 6);
+    }
+  }
+  for (i = 0; i < NS; i++) for (j = 0; j < NP - 1; j++) { var p0 = i * NP + j, p1 = p0 + 1, p2 = p0 + NP, p3 = p2 + 1; idx.push(p0, p2, p1, p1, p2, p3); }
+  var g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2));
+  g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+function navyStrip(L, Wd, Hh, S, y0fn, y1fn, xoff, sign, thick) {
+  var NS = 30, pos = [], idx = [], i;
+  for (i = 0; i <= NS; i++) {
+    var z = -0.5 * L + L * i / NS, tb = Math.max(0, (z - 0.2 * L) / (0.3 * L)), ts = Math.max(0, (-0.4 * L - z) / (0.1 * L));
+    var f = tb > 0 ? Math.pow(Math.max(0, 1 - tb * tb), 0.55) * 0.97 + 0.03 : 1 - 0.2 * ts * ts, w = Wd * 0.5 * f + xoff;
+    pos.push(sign * w, y0fn(z, tb, ts), z, sign * w, y1fn(z, tb, ts), z);
+  }
+  for (i = 0; i < NS; i++) { var a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+function billowSail(w, h, bulge, tex, col) {
+  var g = new THREE.PlaneGeometry(w, h, 8, 8), p = g.attributes.position, i;
+  for (i = 0; i < p.count; i++) { var u = p.getX(i) / w + 0.5, v = p.getY(i) / h + 0.5; p.setZ(i, bulge * Math.sin(u * Math.PI) * Math.sin(Math.min(1, v * 1.05) * Math.PI * 0.9 + 0.15)); }
+  g.computeVertexNormals();
+  var m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex || null, color: col || 0xffffff, side: THREE.DoubleSide, roughness: 0.95 })); m.castShadow = true; return m;
+}
+function ropeLine(parent, x0, y0, z0, x1, y1, z1) {
+  var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([x0, y0, z0, x1, y1, z1]), 3));
+  var l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0x2a2018 })); l.frustumCulled = false; parent.add(l); return l;
+}
 function makeNavyShip(big) {
   var S = big ? 2.6 : 1, G = new THREE.Group(), body = new THREE.Group(); G.add(body);
-  var navyC = 0x1c2f5e, white = 0xf4f1e6, wood = 0x6a4424, gold = 0xe0b040, i, crew = [];
-  /* casco: caixa afunilando para a proa */
-  var L = 20 * S, Wd = 6.4 * S, Hh = 2.6 * S;
-  mkBox(body, Wd, Hh, L * 0.7, navyC, 0, Hh / 2 - 0.4 * S, -L * 0.15, 0.7);
-  var bow = new THREE.Mesh(new THREE.CylinderGeometry(0.2 * S, Wd * 0.72, L * 0.34, 4), stdMat(navyC, 0.7)); bow.rotation.set(Math.PI / 2, Math.PI / 4, 0); bow.scale.set(1, 1, 0.4 / 0.72 * 0.72 + 0.4); bow.position.set(0, Hh / 2 - 0.4 * S, L * 0.35 + L * 0.02); bow.castShadow = true; body.add(bow);
-  mkBox(body, Wd + 0.2, 0.35 * S, L * 0.7, white, 0, Hh * 0.62, -L * 0.15, 0.6);
-  mkBox(body, Wd * 0.96, 0.25 * S, L * 0.7, gold, 0, Hh + 0.0, -L * 0.15, 0.4);
-  var deckY = Hh - 0.1;
-  mkBox(body, Wd * 0.9, 0.2, L * 0.66, 0x9a7048, 0, deckY, -L * 0.15, 0.9);
-  /* castelo de popa e cabine do capitão */
-  mkBox(body, Wd * 0.9, 2.4 * S, 5 * S, 0x7a5430, 0, deckY + 1.2 * S, -L * 0.4, 0.8); mkBox(body, Wd * 0.95, 0.3 * S, 5.4 * S, gold, 0, deckY + 2.5 * S, -L * 0.4, 0.4);
-  for (i = -1; i <= 1; i += 2) mkGlowBox(body, 0.15, 0.9 * S, 1.1 * S, i * Wd * 0.46, deckY + 1.3 * S, -L * 0.4);
-  mkGlowBox(body, 1.4 * S, 0.9 * S, 0.15, 0, deckY + 1.3 * S, -L * 0.4 - 2.55 * S);
-  /* mastros e velas com o emblema da Armada */
-  var tex = emblemTex(), masts = big ? [[-5, 1], [1.5, 1.15], [8, 0.9]] : [[-1.5, 1], [4, 0.85]];
-  masts.forEach(function (m) {
-    var mz = m[0] * S * 0.9, ms = m[1], mh = 15 * S * ms;
-    mkCyl(body, 0.22 * S, 0.3 * S, mh, wood, 0, deckY + mh / 2, mz, 8, 0.8);
-    mkCyl(body, 0.12 * S, 0.12 * S, 7.6 * S * ms, wood, 0, deckY + mh * 0.82, mz, 6, 0.8).rotation.z = Math.PI / 2;
-    var sl = new THREE.Mesh(new THREE.PlaneGeometry(7 * S * ms, 6.6 * S * ms), new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: 0.9 })); sl.position.set(0, deckY + mh * 0.58, mz + 0.18); sl.castShadow = true; body.add(sl);
+  var navyC = 0x1c2f5e, white = 0xf4f1e6, wood = 0x6a4424, gold = 0xe0b040, i, crew = [], flags = [];
+  var L = 20 * S, Wd = 6.4 * S, Hh = 2.6 * S, deckY = Hh - 0.1;
+  /* casco em curva (proa afunilada, popa elevada) com tábuas */
+  var ht = plankTex('#1f3466', 'rgba(0,0,10,.5)'); ht.repeat.set(1, 1);
+  var hull = new THREE.Mesh(navyHullGeo(L, Wd, Hh, S), new THREE.MeshStandardMaterial({ map: ht, color: 0xffffff, roughness: 0.75, side: THREE.DoubleSide })); hull.castShadow = true; hull.receiveShadow = true; body.add(hull);
+  /* faixa branca e friso dourado acompanhando o casco */
+  var stripeW = new THREE.Mesh(navyStrip(L, Wd, Hh, S, function (z, tb, ts) { return Hh * 0.52 + 0.4 * S * tb * 1.2 + 0.2 * S * ts; }, function (z, tb, ts) { return Hh * 0.52 + 0.4 * S * tb * 1.2 + 0.2 * S * ts + 0.4 * S; }, 0.03, 1), stdMat(white, 0.6)); stripeW.material.side = THREE.DoubleSide; body.add(stripeW);
+  var stripeW2 = new THREE.Mesh(navyStrip(L, Wd, Hh, S, function (z, tb, ts) { return Hh * 0.52 + 0.4 * S * tb * 1.2 + 0.2 * S * ts; }, function (z, tb, ts) { return Hh * 0.52 + 0.4 * S * tb * 1.2 + 0.2 * S * ts + 0.4 * S; }, 0.03, -1), stdMat(white, 0.6)); stripeW2.material.side = THREE.DoubleSide; body.add(stripeW2);
+  [1, -1].forEach(function (sg) {
+    var gl = new THREE.Mesh(navyStrip(L, Wd, Hh, S, function (z, tb, ts) { return Hh + 0.55 * S * Math.pow(tb, 1.5) + 0.3 * S * ts; }, function (z, tb, ts) { return Hh + 0.55 * S * Math.pow(tb, 1.5) + 0.3 * S * ts + 0.95 * S; }, 0.02, sg), stdMat(navyC, 0.6)); gl.material.side = THREE.DoubleSide; gl.castShadow = true; body.add(gl);
+    var cap = new THREE.Mesh(navyStrip(L, Wd, Hh, S, function (z, tb, ts) { return Hh + 0.55 * S * Math.pow(tb, 1.5) + 0.3 * S * ts + 0.95 * S; }, function (z, tb, ts) { return Hh + 0.55 * S * Math.pow(tb, 1.5) + 0.3 * S * ts + 0.95 * S + 0.12 * S; }, 0.04, sg), stdMat(gold, 0.4)); cap.material.side = THREE.DoubleSide; body.add(cap);
   });
-  var fm = masts[masts.length - 1], flagTop = deckY + 15 * S * fm[1];
-  var flag = mkBox(body, 0.1, 1.5 * S, 2.6 * S, 0x1c2f5e, 0, flagTop - 0.4, masts[0][0] * S * 0.9 * 0 + fm[0] * S * 0.9 - 1.3 * S, 0.6); mkBox(body, 0.12, 0.35 * S, 2.6 * S, white, 0, flagTop - 0.1, fm[0] * S * 0.9 - 1.3 * S, 0.6);
-  /* canhões nos dois bordos */
+  /* convés de tábuas seguindo o contorno */
+  var dp = [], dix = [], NSd = 30, dtx = plankTex('#9a7048', 'rgba(40,20,0,.55)');
+  for (i = 0; i <= NSd; i++) {
+    var zd = -0.5 * L + L * i / NSd, tbd = Math.max(0, (zd - 0.2 * L) / (0.3 * L)), tsd = Math.max(0, (-0.4 * L - zd) / (0.1 * L));
+    var fd = tbd > 0 ? Math.pow(Math.max(0, 1 - tbd * tbd), 0.55) * 0.97 + 0.03 : 1 - 0.2 * tsd * tsd, wd = Wd * 0.5 * fd * 0.97;
+    dp.push(-wd, deckY, zd, wd, deckY, zd);
+  }
+  for (i = 0; i < NSd; i++) { var da = i * 2; dix.push(da, da + 1, da + 2, da + 1, da + 3, da + 2); }
+  var dgeo = new THREE.BufferGeometry(); dgeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(dp), 3));
+  var duv = []; for (i = 0; i <= NSd; i++) duv.push(0, i * 0.5, 1, i * 0.5); dgeo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(duv), 2)); dgeo.setIndex(dix); dgeo.computeVertexNormals();
+  var deck = new THREE.Mesh(dgeo, new THREE.MeshStandardMaterial({ map: dtx, color: 0xffffff, roughness: 0.9, side: THREE.DoubleSide })); deck.receiveShadow = true; body.add(deck);
+  /* portinholas dos canhões no casco */
   var nc = big ? 6 : 3;
   for (i = 0; i < nc; i++) [-1, 1].forEach(function (sd) {
-    var cz = (-L * 0.38 + (i + 0.5) * (L * 0.62 / nc)), cn = mkCyl(body, 0.2 * S, 0.3 * S, 1.8 * S, 0x1a1a22, sd * Wd * 0.5, deckY + 0.55 * S, cz, 8, 0.4); cn.rotation.z = Math.PI / 2;
+    var cz = (-L * 0.38 + (i + 0.5) * (L * 0.62 / nc));
+    mkBox(body, 0.12, 0.7 * S, 0.9 * S, 0x0d0d14, sd * (Wd * 0.5 + 0.02), Hh * 0.26, cz, 0.9);
+    var cn = mkCyl(body, 0.2 * S, 0.3 * S, 1.8 * S, 0x1a1a22, sd * Wd * 0.46, deckY + 0.5 * S, cz, 8, 0.4); cn.rotation.z = Math.PI / 2;
   });
-  /* tripulação em fileira pelos bordos e capitão no castelo de popa */
+  /* castelo de popa e cabine do capitão (mesmas medidas de antes) */
+  mkBox(body, Wd * 0.9, 2.4 * S, 5 * S, 0x7a5430, 0, deckY + 1.2 * S, -L * 0.4, 0.8); mkBox(body, Wd * 0.95, 0.3 * S, 5.4 * S, gold, 0, deckY + 2.5 * S, -L * 0.4, 0.4);
+  mkBox(body, Wd * 0.8, 0.12 * S, 4.6 * S, 0x4a2c14, 0, deckY + 2.68 * S, -L * 0.4, 0.8);
+  for (i = -1; i <= 1; i += 2) mkGlowBox(body, 0.15, 0.9 * S, 1.1 * S, i * Wd * 0.46, deckY + 1.3 * S, -L * 0.4);
+  for (i = -1; i <= 1; i++) mkGlowBox(body, 0.9 * S, 0.8 * S, 0.15, i * 1.5 * S, deckY + 1.3 * S, -L * 0.4 - 2.55 * S);
+  mkBox(body, Wd * 0.96, 0.22 * S, 0.3 * S, gold, 0, deckY + 0.3 * S, -L * 0.4 - 2.6 * S, 0.4);
+  var lan = mkGlowBox(body, 0.5 * S, 0.7 * S, 0.5 * S, 0, deckY + 3.2 * S, -L * 0.5 + 0.6 * S); mkCyl(body, 0.06 * S, 0.06 * S, 1.0 * S, 0x2a2018, 0, deckY + 2.9 * S, -L * 0.5 + 0.6 * S, 6, 0.8);
+  /* mastros, vergas, velas curvas com o emblema, cestas de gávea e cordame */
+  var tex = emblemTex(), masts = big ? [[-5, 1], [1.5, 1.15], [8, 0.9]] : [[-1.5, 1], [4, 0.85]];
+  masts.forEach(function (m, mi) {
+    var mz = m[0] * S * 0.9, ms = m[1], mh = 15 * S * ms;
+    mkCyl(body, 0.22 * S, 0.32 * S, mh, wood, 0, deckY + mh / 2, mz, 8, 0.8);
+    var yardW = 7.6 * S * ms;
+    mkCyl(body, 0.12 * S, 0.12 * S, yardW, wood, 0, deckY + mh * 0.82, mz, 6, 0.8).rotation.z = Math.PI / 2;
+    mkCyl(body, 0.1 * S, 0.1 * S, yardW, wood, 0, deckY + mh * 0.32, mz, 6, 0.8).rotation.z = Math.PI / 2;
+    var sl = billowSail(7 * S * ms, 6.6 * S * ms, 1.0 * S * ms, tex, 0xffffff); sl.position.set(0, deckY + mh * 0.57, mz + 0.18); body.add(sl);
+    var tp = billowSail(5.2 * S * ms, 3.2 * S * ms, 0.55 * S * ms, null, 0xf1ead8); tp.position.set(0, deckY + mh * 0.92, mz + 0.14); tp.scale.set(1, 0.9, 1); body.add(tp);
+    mkCyl(body, 0.09 * S, 0.09 * S, 5.2 * S * ms, wood, 0, deckY + mh * 0.998, mz, 6, 0.8).rotation.z = Math.PI / 2;
+    mkCyl(body, 0.55 * S, 0.5 * S, 0.5 * S, 0x4a2c14, 0, deckY + mh * 0.74, mz, 10, 0.8);
+    [-1, 1].forEach(function (sd) { [-1.1, 0, 1.1].forEach(function (dz) { ropeLine(body, sd * Wd * 0.46, Hh + 1.0 * S, mz + dz * S, sd * 0.35 * S, deckY + mh * 0.74, mz); }); });
+    if (mi < masts.length - 1) ropeLine(body, 0, deckY + mh * 0.98, mz, 0, deckY + masts[mi + 1][1] * 15 * S * 0.98, masts[mi + 1][0] * S * 0.9);
+  });
+  /* gurupés, vela de proa e carranca dourada */
+  var bz = 0.5 * L;
+  var spr = mkCyl(body, 0.13 * S, 0.2 * S, 9 * S, wood, 0, deckY + 1.5 * S, bz - 0.5 * S, 8, 0.8); spr.rotation.x = Math.PI / 2 - 0.38;
+  var tipY = deckY + 1.5 * S + Math.sin(0.38) * 4.5 * S, tipZ = bz - 0.5 * S + Math.cos(0.38) * 4.5 * S, fmz = masts[masts.length - 1][0] * S * 0.9, fmh = 15 * S * masts[masts.length - 1][1];
+  var jg = new THREE.BufferGeometry(); jg.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, tipY, tipZ, 0, deckY + fmh * 0.78, fmz + 0.4, 0, deckY + 0.9 * S, bz - 2.2 * S]), 3)); jg.computeVertexNormals();
+  var jib = new THREE.Mesh(jg, new THREE.MeshStandardMaterial({ color: 0xf1ead8, side: THREE.DoubleSide, roughness: 0.95 })); body.add(jib);
+  ropeLine(body, 0, tipY, tipZ, 0, deckY + fmh * 0.98, fmz);
+  var fig = new THREE.Mesh(new THREE.SphereGeometry(0.42 * S, 10, 8), stdMat(gold, 0.35, 0.5)); fig.scale.set(0.8, 0.9, 1.5); fig.position.set(0, deckY + 0.5 * S, bz - 0.2 * S); fig.castShadow = true; body.add(fig);
+  var fcone = new THREE.Mesh(new THREE.ConeGeometry(0.28 * S, 1.3 * S, 8), stdMat(gold, 0.35, 0.5)); fcone.rotation.x = Math.PI / 2 + 0.3; fcone.position.set(0, deckY + 0.7 * S, bz + 0.5 * S); body.add(fcone);
+  /* âncora, barris e cabrestante no convés */
+  mkBox(body, 0.3 * S, 0.25 * S, 1.3 * S, 0x15151c, Wd * 0.46, deckY + 0.5 * S, 0.3 * L, 0.5);
+  mkCyl(body, 0.35 * S, 0.35 * S, 0.6 * S, 0x5a3a1a, 0, deckY + 0.3 * S, 0.12 * L, 10, 0.9);
+  [[-1, 0.02], [1, 0.07], [-1, -0.34]].forEach(function (b) { mkCyl(body, 0.32 * S, 0.32 * S, 0.7 * S, 0x6a4a28, b[0] * Wd * 0.28, deckY + 0.45 * S, b[1] * L, 10, 0.9); });
+  /* bandeira ondulando no topo do último mastro */
+  var fm = masts[masts.length - 1], flagTop = deckY + 15 * S * fm[1], fgeo = new THREE.PlaneGeometry(2.8 * S, 1.5 * S, 10, 3);
+  var fl = new THREE.Mesh(fgeo, new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: 0.9 })); fl.rotation.y = Math.PI / 2; fl.position.set(0, flagTop + 0.5 * S, fm[0] * S * 0.9 - 1.4 * S); body.add(fl);
+  flags.push({ m: fl, w: 2.8 * S, base: Array.prototype.slice.call(fgeo.attributes.position.array) });
+  /* espuma na linha d'água */
+  var foam = new THREE.Mesh(new THREE.PlaneGeometry(Wd * 2.1, L * 1.25), new THREE.MeshBasicMaterial({ map: GLOW, color: 0xeaf8ff, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  foam.rotation.x = -Math.PI / 2; foam.position.set(0, 0.15, 0); foam.userData.noOutline = true; G.add(foam);
+  /* tripulação decorativa (escondida quando os marinheiros reais assumem) */
   var cs = 1.0 * S * (big ? 0.9 : 1), n = big ? 16 : 6;
   for (i = 0; i < n; i++) { var sd = i % 2 ? 1 : -1, zz = -L * 0.2 + Math.floor(i / 2) * (L * 0.5 / (n / 2)); crew.push(navyFigure(body, sd * Wd * 0.3, deckY + 0.1, zz, cs * 0.85, false, sd > 0 ? -1.2 : 1.2)); }
   var cap = navyFigure(body, 0, deckY + 2.6 * S + 0.1, -L * 0.4, cs * (big ? 1.7 : 1.35), true, 0);
-  G.userData = { body: body, crew: crew, cap: cap, S: S, L: L, Wd: Wd };
+  G.userData = { body: body, crew: crew, cap: cap, S: S, L: L, Wd: Wd, flags: flags };
   return G;
 }
 function buildNavy() {
@@ -5223,7 +5323,7 @@ function buildNavy() {
     var nv = { g: sh, I: I, rad: rad, spd: sp.spd, a: sp.a0, dir: sp.dir, big: sp.big, cd: 3 + Math.random() * 3, hp: 1, x: I.cx + Math.cos(sp.a0) * rad, z: I.cz + Math.sin(sp.a0) * rad };
     navy.push(nv);
     sh.userData.crew.forEach(function (c) { c.g.visible = false; }); sh.userData.cap.g.visible = false;
-    var U = sh.userData, nm = sp.big ? 8 : 3, mi;
+    var U = sh.userData, nm = sp.big ? 10 : 4, mi;
     nv.hd = Math.atan2(-Math.sin(sp.a0) * sp.dir, Math.cos(sp.a0) * sp.dir); sh.position.set(nv.x, 0.2, nv.z); sh.rotation.y = nv.hd;
     for (mi = 0; mi < nm; mi++) { var sd2 = mi % 2 ? 1 : -1; spawnMarine(nv, sd2 * U.Wd * 0.3, -U.L * 0.2 + Math.floor(mi / 2) * (U.L * 0.5 / (nm / 2)) + (sp.big ? 0 : 1), false); }
     if (sp.big) spawnMarine(nv, 0, -U.L * 0.4 + 2.5 * U.S + 2 * U.S, true);
@@ -5232,9 +5332,12 @@ function buildNavy() {
 /* ===== navios sólidos: convés que se anda, marinheiros e capitão que lutam ===== */
 function spawnMarine(n, lx, lz, cap) {
   var S = n.g.userData.S, I = n.I, tier = I.tier, deckY = 2.6 * S - 0.1;
+  var mk = enemies.length, skins = [0xe8c4a0, 0xd9a678, 0xc08a5c, 0x8d5a3b, 0xf0d2b0, 0xa8744a], hairs = [0x1a1210, 0x3a2412, 0x6a4a22, 0x9a8a6a, 0x0e0a0a],
+      ofc = !cap && mk % 4 === 0;
   var ho = cap ?
-    { skin: 0xe0b890, shirt: 0xf4f1e6, jacket: 0xf2f2f8, pants: 0xf4f1e6, boots: 0x111111, sash: 0xe0b040, hat: 'tricorn', hatCol: 0xf6f2e0, coat: 0xf2f2f8, scale: 1.7 } :
-    { skin: 0xe0b890, shirt: 0xf4f1e6, jacket: 0x1c2f5e, pants: 0xe8e6dc, boots: 0x111111, sash: 0xe0b040, hat: 'tricorn', hatCol: 0x16264c, scale: 1 };
+    { skin: 0xe0b890, shirt: 0xf4f1e6, jacket: 0xf2f2f8, pants: 0xf4f1e6, boots: 0x111111, sash: 0xe0b040, hat: 'tricorn', hatCol: 0xf6f2e0, coat: 0xf2f2f8, hairCol: 0x9a9a9a, scale: 1.7 } :
+    ofc ? { skin: skins[mk % 6], shirt: 0xf4f1e6, jacket: 0xf2f2f8, pants: 0xf4f1e6, boots: 0x111111, sash: 0xe0b040, hat: 'tricorn', hatCol: 0x16264c, hairCol: hairs[mk % 5], scale: 1.04 } :
+    { skin: skins[mk % 6], shirt: mk % 3 === 0 ? 0xdde6f4 : 0xf4f1e6, jacket: mk % 2 ? 0x1c2f5e : 0x24407a, pants: mk % 3 === 1 ? 0x2b2f3a : 0xe8e6dc, boots: 0x111111, sash: mk % 2 ? 0xe0b040 : 0xc8d0d8, hat: mk % 5 === 2 ? 'bandana' : 'tricorn', hatCol: mk % 5 === 2 ? 0x1c2f5e : 0x16264c, hairCol: hairs[mk % 5], scale: 0.96 + (mk % 4) * 0.025 };
   var ch = makeHuman(ho), sw = makeSword({ col: 0xc8d0d8, len: cap ? 1.7 : 1.2, wid: 0.2, curve: 0.2 }); ch.hand.add(sw);
   ch.g.visible = false; scene.add(ch.g);
   var bar = makeBar(cap ? 2.8 : 1.4); bar.position.y = cap ? 4.4 : 2.75; bar.visible = false; ch.g.add(bar); bar.scale.setScalar(cap ? 1 / 1.7 : 1);
@@ -5285,7 +5388,7 @@ function updMarine(e, dt) {
   if (e.state === 'idle' && !(e.freeze > 0 || e.stun > 0)) {
     var hx = e.hlx - e.lx, hz = e.hlz - e.lz, hl = Math.hypot(hx, hz);
     if (hl > 0.3) { e.lx += hx / hl * 1.8 * dt; e.lz += hz / hl * 1.8 * dt; moving = true; e.face = hd + Math.atan2(hx, hz) - 0; }
-    else e.face = hd + (e.hlx > 0 ? -1.2 : 1.2);
+    else { e.face = hd + (e.hlx > 0 ? -1.2 : 1.2) + Math.sin(T * 0.6 + e.phase) * 0.3; ch.armL.rotation.x = Math.sin(T * 1.4 + e.phase) * 0.07; ch.body.position.y = Math.sin(T * 1.8 + e.phase) * 0.02; }
   }
   e.lx = Math.max(-maxX, Math.min(maxX, e.lx)); e.lz = Math.max(minZ, Math.min(maxZ, e.lz));
   wpos();
@@ -5346,6 +5449,7 @@ function updNavy(dt) {
     n.g.userData.body.rotation.z = Math.sin(T * 1.1 + n.a * 3) * 0.025;
     n.g.userData.crew.forEach(function (c) { c.g.position.y = c.y0 + Math.abs(Math.sin(T * 2.2 + c.ph)) * 0.06; c.a1.rotation.x = Math.sin(T * 3 + c.ph) * 0.15; });
     n.g.userData.cap.g.rotation.y = Math.sin(T * 0.5 + n.a) * 0.25;
+    n.g.userData.flags.forEach(function (f) { var pa = f.m.geometry.attributes.position, i2; for (i2 = 0; i2 < pa.count; i2++) { var bx = f.base[i2 * 3], by = f.base[i2 * 3 + 1], u = bx / f.w + 0.5; pa.setZ(i2, Math.sin(T * 6 - u * 7) * 0.28 * u * f.w * 0.35); } pa.needsUpdate = true; });
     /* canhões: só atiram em quem está no mar perto do navio */
     n.cd -= dt;
     var dp = Math.hypot(P.x - x, P.z - z), range = n.big ? 130 : 95;
@@ -5501,7 +5605,7 @@ requestAnimationFrame(frame);
       r.h.g.visible = true;
     }
     for (var k in remotes) if (!seen[k]) delRemote(k);
-    hud.textContent = '🌐 ' + online + (online === 1 ? ' jogador' : ' jogadores') + ' online · v7';
+    hud.textContent = '🌐 ' + online + (online === 1 ? ' jogador' : ' jogadores') + ' online · v9';
   }
   function connect() {
     if (!alive) return;
