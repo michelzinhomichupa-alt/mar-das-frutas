@@ -211,7 +211,7 @@ body.touch #mini{width:88px;height:88px}
     <button class="tb" id="tUse" type="button" hidden>Usar</button>
     <button class="tb" id="tForm" type="button" hidden>Modo</button>
     <button class="tb" id="tBag" type="button" hidden>Bolsa</button>
-    <div id="tRow" hidden><button id="tSp" type="button">Espada</button><button id="tPun" type="button">Punho</button><button id="tLock" type="button">Câmera</button><button id="tFr" type="button">Fruta</button></div>
+    <div id="tRow" hidden><button id="tSp" type="button">Espada</button><button id="tPun" type="button">Punho</button><button id="tLock" type="button">Câmera</button><button id="tFr" type="button">Fruta</button><button id="tGfx" type="button">Gráf.</button></div>
     <div id="rot">↻ Gire o celular: o jogo é deitado</div>
     <button id="admBtn" type="button">ADM</button>
     <div id="bArrow" hidden><svg id="bArrowSvg" viewBox="0 0 40 40" width="46" height="46"><path d="M20 3L33 33L20 26L7 33Z" fill="#ffd23f" stroke="#3a2200" stroke-width="2.2" stroke-linejoin="round"/></svg><div id="bArrowT"></div></div>
@@ -5361,7 +5361,7 @@ function setQuality(q) {
     renderer.toneMapping = tm;
     scene.traverse(function (o) { var m = o.material; if (!m) return; (Array.isArray(m) ? m : [m]).forEach(function (mm) { mm.needsUpdate = true; }); });
   }
-  var ms = hi ? Math.min(4096, renderer.capabilities.maxTextureSize) : 1024;
+  var ms = hi ? Math.min(isTouch ? 2048 : 4096, renderer.capabilities.maxTextureSize) : 1024;
   if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   resize();
 }
@@ -5379,6 +5379,24 @@ function resize() {
 if (window.ResizeObserver) new ResizeObserver(resize).observe(stageEl);
 window.addEventListener('resize', resize); resize();
 initComposer(); setQuality(isTouch ? 'media' : 'alta');
+/* menu de gráficos do celular: 0 Leve, 1 Médio, 2 Alto */
+var GFX_NAMES = ['Leve', 'Médio', 'Alto'], gfxLevel = 1;
+function setGfx(l, say) {
+  gfxLevel = l;
+  try {
+    sun.castShadow = l > 0; scene.fog.far = l === 0 ? 750 : 1150; camera.far = l === 0 ? 1500 : 2200; camera.updateProjectionMatrix();
+    setQuality(l === 2 ? 'alta' : 'media');
+    if (l === 0) { renderer.setPixelRatio(0.75); resize(); }
+  } catch (er) {}
+  var b = document.getElementById('tGfx'); if (b) b.textContent = GFX_NAMES[l];
+  try { localStorage.setItem('mdf-gfx', String(l)); } catch (er) {}
+  if (say) toast('Gráficos: ' + GFX_NAMES[l] + (l === 0 ? ' (mais rápido)' : l === 2 ? ' (mais bonito)' : ''), 2200);
+}
+if (isTouch) {
+  var gl0 = 1; try { var gs = parseInt(localStorage.getItem('mdf-gfx'), 10); if (gs >= 0 && gs <= 2) gl0 = gs; } catch (er) {}
+  setGfx(gl0, false);
+  $('tGfx').addEventListener('pointerdown', function (e) { e.preventDefault(); if (state === 'play' && !ui.open) setGfx((gfxLevel + 1) % 3, true); });
+}
 /* estilo anime: tudo que já existe vira cel shading, e o que entrar depois também */
 try {
   toonify(scene);
@@ -6073,11 +6091,11 @@ requestAnimationFrame(frame);
       r.h.g.visible = true;
     }
     for (var k in remotes) if (!seen[k]) delRemote(k);
-    hud.textContent = '🌐 ' + online + (online === 1 ? ' jogador' : ' jogadores') + ' online · v18';
+    hud.textContent = '🌐 ' + online + (online === 1 ? ' jogador' : ' jogadores') + ' online · v20';
   }
   function connect() {
     if (!alive) return;
-    try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'); } catch (e) { hud.textContent = '🌐 solo'; return; }
+    try { var inApp = location.protocol === 'file:' || (location.hostname === 'localhost' && !location.port && location.protocol === 'https:') || location.protocol === 'capacitor:'; ws = new WebSocket(inApp ? 'wss://mar-das-frutas-fsn2.onrender.com/ws' : (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'); } catch (e) { hud.textContent = '🌐 solo'; return; }
     ws.onopen = function () { retry = 0; hud.textContent = '🌐 online'; };
     ws.onmessage = function (ev) {
       var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
