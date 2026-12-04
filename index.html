@@ -129,6 +129,7 @@ kbd{display:inline-block;background:#26466b;border-bottom:3px solid #0a1c30;bord
 #tBag{left:50%;transform:translateX(-50%);top:62px;width:52px;height:36px;border-radius:10px;font-size:14px}
 /* ===== camada de toque (celular/tablet) ===== */
 #joy,.tb,#tRow,#tRow button{pointer-events:auto}
+.tb{opacity:.8}
 body{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #tRow{position:absolute;left:50%;top:104px;transform:translateX(-50%);display:flex;gap:6px}
 #tRow button{width:54px;height:40px;border-radius:11px;border:2px solid rgba(246,231,193,.55);background:rgba(11,26,43,.62);color:var(--parch);font-family:var(--display);font-size:13px;line-height:1;touch-action:none;padding:0}
@@ -141,17 +142,27 @@ body.touch #hakiui{top:auto!important;bottom:166px!important;left:max(10px,env(s
 body.touch #hakiui>div:first-child{width:100%!important}
 body.touch #netHud{top:6px!important;right:auto!important;left:50%;transform:translateX(-50%);font-size:11px!important}
 body.touch #lvlui{display:none}
+body.touch #fsbtn{bottom:auto!important;top:8px!important;right:max(100px,calc(env(safe-area-inset-right,0px) + 96px))!important;width:30px!important;height:30px!important;font-size:16px!important}
 body.touch #mini{width:88px;height:88px}
 @media (max-height:430px){
-  #joy{width:112px;height:112px;bottom:14px}
-  #tAtk{width:72px;height:72px;bottom:20px}
-  #tPow{width:56px;height:56px;bottom:18px}
-  #tJump{width:56px;height:56px;bottom:104px}
-  #tDash{width:56px;height:56px;bottom:90px}
-  #tUse{width:56px;height:56px;bottom:70px}
-  #tForm{width:56px;height:56px;bottom:162px}
-  #bars{top:6px}
-  body.touch #hakiui{bottom:134px!important}
+  #joy{width:92px;height:92px;bottom:12px}
+  #knob{width:40px;height:40px}
+  .tb{border-width:2px;font-size:12px}
+  #tAtk{width:58px;height:58px;bottom:16px}
+  #tPow{width:46px;height:46px;bottom:14px}
+  #tJump{width:46px;height:46px;bottom:84px}
+  #tDash{width:46px;height:46px;bottom:74px}
+  #tUse{width:46px;height:46px;bottom:58px}
+  #tForm{width:46px;height:46px;bottom:132px}
+  #tBag{width:44px;height:30px;top:56px;font-size:12px}
+  #tRow{top:90px;gap:4px}
+  #tRow button{width:44px;height:32px;font-size:11px;border-width:1px}
+  #bars{top:6px;width:min(210px,40vw);padding:5px 8px}
+  body.touch #mini{width:74px;height:74px}
+  body.touch #hakiui{bottom:114px!important;width:190px;gap:4px!important}
+  body.touch #hakiui>div:not(:first-child){width:50px!important;height:42px!important;font-size:9px!important}
+  body.touch #hotbar{transform:translateX(-50%) scale(.42)}
+}
 }
 .btn.sm{min-height:34px;padding:0 12px;font-size:16px;border-radius:9px;box-shadow:0 3px 0 var(--gold2)}
 .btn.danger{background:var(--coral);color:#fff;box-shadow:0 3px 0 #8a2a12}
@@ -454,7 +465,7 @@ function xpNeed(l) { return Math.round(40 + l * 18 + l * l * 0.05); }
 var ISL = [
   { id: 'inicio',  n: 'Ilha da Largada',   cx: 0,    cz: 0,    R: 86, H: 9,  plateau: 3.0, rough: 0.85, ridge: 0.12, pal: 'start',  tree: 'palm',  nt: 150, nr: 30 },
   { id: 'selva',   n: 'Selva Esmeralda',   cx: 640,  cz: -180, R: 96, H: 14, rough: 1.15, ridge: 0.28, pal: 'selva',  tree: 'broad', nt: 0, nr: 24, fig: true, boss: 'Capitão Jiboia' },
-  { id: 'vulcao',  n: 'Vulcão Rubro',      cx: 240,  cz: -700, R: 90, H: 28, crater: 11,  rough: 0.95, ridge: 0.3, pal: 'volcano', tree: 'dead', nt: 70,  nr: 70, boss: 'Capitã Brasa' },
+  { id: 'vulcao',  n: 'Vulcão Rubro',      cx: 240,  cz: -700, R: 90, H: 28, crater: 11,  rough: 0.95, ridge: 0.3, pal: 'volcano', tree: 'dead', nt: 0,  nr: 70, boss: 'Capitã Brasa' },
   { id: 'gelo',    n: 'Pico Gélido',       cx: -650, cz: -260, R: 88, H: 17, rough: 1.05, ridge: 0.5, pal: 'ice',    tree: 'pine',  nt: 220, nr: 34, boss: 'Capitão Geada' },
   { id: 'deserto', n: 'Dunas Douradas',    cx: -250, cz: 700,  R: 98, H: 8, rough: 1.8, ridge: 0.1, pal: 'desert', tree: 'cactus', nt: 100, nr: 44, boss: 'Capitão Duna' },
   { id: 'beast',   n: 'Ilha do Sea Beast', cx: 950,  cz: 520,  R: 34, H: 7, rough: 0.9, ridge: 0.2, pal: 'beast', tree: 'palm', nt: 14, nr: 8 },
@@ -505,7 +516,8 @@ function islandH(I, x, z) {
   }
   return h;
 }
-var DOCK = { x0: 0, x1: 0, z: 0, hw: 1.7, y: 0.7 };
+var DOCK = { x0: 0, x1: 0, z: 0, hw: 2.2, y: 3.6, y0: 0.7, re: 0 };
+function dockY(x) { return x >= DOCK.re ? DOCK.y : DOCK.y0 + (DOCK.y - DOCK.y0) * Math.max(0, (x - DOCK.x0) / Math.max(1, DOCK.re - DOCK.x0)); }
 var BRIDGE = { x0: 0, x1: 0, z: 0, hw: 2.1, y: 0 }, SPAWN = { x: 2, z: 4, y: 0, yaw: 0 };
 function terrainH(x, z) {
   var h = -6;
@@ -518,7 +530,7 @@ function terrainH(x, z) {
 }
 function groundH(x, z) {
   var h = terrainH(x, z);
-  if (x > DOCK.x0 && x < DOCK.x1 && Math.abs(z - DOCK.z) < DOCK.hw && h < DOCK.y) h = DOCK.y;
+  if (x > DOCK.x0 && x < DOCK.x1 && Math.abs(z - DOCK.z) < DOCK.hw) { var dky = dockY(x); if (h < dky) h = dky; }
   if (x > BRIDGE.x0 && x < BRIDGE.x1 && Math.abs(z - BRIDGE.z) < BRIDGE.hw && h < BRIDGE.y) h = BRIDGE.y;
   return h;
 }
@@ -866,29 +878,60 @@ function houseParts(kind) {
   if (kind % 2) parts.push({ geo: ch, col: 0x6a5a50 });
   return parts;
 }
+/* casas de adobe da vila do deserto: torres cilíndricas, blocos de telhado plano e cúpulas cor de areia */
+var SAND_H = [8.5, 6.0, 6.8, 11.0];
+function sandHouseParts(kind) {
+  var sand = [], trim = [], dark = [], door = [], k;
+  function cy(rt, rb, h, y, seg) { var g = new THREE.CylinderGeometry(rt, rb, h, seg || 14); g.translate(0, y, 0); return g; }
+  function bx(w, h, d, x, y, z) { var g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return g; }
+  function dome(r, y, sy) { var g = new THREE.SphereGeometry(r, 14, 8, 0, 6.283, 0, Math.PI / 2); g.scale(1, sy || 0.8, 1); g.translate(0, y, 0); return g; }
+  function win(R, y, a, w, h) { var g = bx(w || 0.7, h || 1.0, 0.35, 0, y, R); g.rotateY(a); dark.push(g); var ar = new THREE.SphereGeometry(0.4, 8, 6); ar.scale(1, 0.7, 0.35); ar.translate(0, y + (h || 1.0) / 2, R); ar.rotateY(a); dark.push(ar); }
+  function doorAt(R, y0) { door.push(bx(1.4, 2.3, 0.4, 0, y0 + 1.15, R)); var ar = new THREE.SphereGeometry(0.7, 10, 6); ar.scale(1, 0.8, 0.3); ar.translate(0, y0 + 2.3, R); door.push(ar); }
+  if (kind === 0) {
+    sand.push(cy(4.0, 4.4, 3.5, -0.6)); sand.push(cy(3.4, 3.7, 5.4, 2.7)); sand.push(cy(2.0, 2.2, 2.8, 6.8)); sand.push(dome(2.2, 8.2, 0.7));
+    trim.push(cy(3.65, 3.65, 0.5, 5.5)); trim.push(cy(2.35, 2.35, 0.35, 8.1)); sand.push(cy(0.15, 0.15, 1.2, 9.4, 6));
+    doorAt(3.6, 0); for (k = 0; k < 5; k++) win(3.5, 3.6, 0.9 + k * 1.1, 0.7, 1.0); for (k = 0; k < 4; k++) win(2.05, 6.9, k * 1.57 + 0.4, 0.55, 0.8);
+  } else if (kind === 1) {
+    sand.push(bx(7.4, 3.2, 7.4, 0, -0.6, 0)); sand.push(bx(6.6, 5.2, 6.6, 0, 2.6, 0)); sand.push(bx(3.8, 2.4, 3.8, -0.9, 6.4, -0.9));
+    trim.push(bx(7.0, 0.5, 7.0, 0, 5.4, 0)); trim.push(bx(4.2, 0.4, 4.2, -0.9, 7.7, -0.9));
+    [[1.6, 1.6], [-1.6, 1.6], [1.6, -1.6], [-1.6, -1.6]].forEach(function (c) { sand.push(cy(0.55, 0.6, 0.9, 5.9 + 0, 8).translate(c[0] * 1.95, 0, c[1] * 1.95)); });
+    doorAt(3.35, 0); win(3.35, 3.3, 0, 0.8, 1.0); [1, 2, 3].forEach(function (q) { win(3.35, 2.2, q * 1.5708, 0.8, 1.0); win(3.35, 4.2, q * 1.5708, 0.7, 0.9); });
+    win(1.95, 6.5, 0.2 + 0, 0.6, 0.8);
+  } else if (kind === 2) {
+    sand.push(cy(4.0, 4.4, 3.0, -0.4)); sand.push(cy(3.5, 3.7, 3.6, 1.8)); sand.push(dome(3.6, 3.6, 1.0)); sand.push(cy(0.14, 0.14, 1.4, 7.0, 6));
+    trim.push(cy(3.75, 3.75, 0.4, 3.7)); trim.push(cy(1.2, 1.2, 0.3, 6.8, 10));
+    doorAt(3.65, 0); for (k = 0; k < 4; k++) win(3.55, 2.4, 1.2 + k * 1.3, 0.7, 0.9); win(2.6, 5.0, 0, 0.5, 0.6); win(2.6, 5.0, 2.1, 0.5, 0.6); win(2.6, 5.0, 4.2, 0.5, 0.6);
+  } else {
+    sand.push(cy(3.4, 3.8, 3.4, -0.6)); sand.push(cy(2.6, 3.0, 8.4, 4.2)); sand.push(cy(1.8, 1.9, 2.2, 9.6)); sand.push(dome(1.95, 10.7, 0.8));
+    trim.push(cy(2.95, 2.95, 0.45, 8.4)); trim.push(cy(2.1, 2.1, 0.35, 10.6)); trim.push(cy(2.8, 2.8, 0.3, 4.4));
+    doorAt(3.0, 0); for (k = 0; k < 5; k++) win(2.8, 5.4, 0.7 + k * 1.2, 0.6, 1.0); for (k = 0; k < 4; k++) win(2.85, 3.0, 1.4 + k * 1.5, 0.6, 0.9); for (k = 0; k < 3; k++) win(1.85, 9.7, k * 2.1, 0.5, 0.8);
+  }
+  var out = [{ geo: mergeGeos(sand), col: 0xdcbc7c }, { geo: mergeGeos(trim), col: 0xc29a58 }, { geo: mergeGeos(dark), col: 0x33261a }, { geo: mergeGeos(door), col: 0x6a4a2a }];
+  return out;
+}
 function dressHouses(I) {
   if (I.id === 'beast' || I.ship || I.noHouses) return [];
-  var n = I.id === 'inicio' ? 8 : 9, hs = [], tries = 0, k;
+  var n = I.id === 'inicio' ? 8 : I.id === 'deserto' ? 15 : 9, hs = [], tries = 0, k, desert = I.id === 'deserto';
   var list = [];
   while (hs.length < n && tries < 600) {
     tries++;
     var a = rnd() * 6.283, rr = (I.id === 'inicio' ? 26 : I.R * 0.15) + rnd() * I.R * 0.55, x = I.cx + Math.cos(a) * rr, z = I.cz + Math.sin(a) * rr, h = groundH(x, z);
-    if (h < 1.3 || h > I.H * 0.45) continue;
+    if (h < 1.3 || h > (desert ? 10 : I.H * 0.45)) continue;
     if (I.id === 'inicio' && Math.abs(z) < 9 && x > 14) continue;
     if (I.crater && rr < I.R * 0.4) continue;
     if (I.fig && rr < 34) continue;
     var ok = true, hh = [groundH(x + 3, z), groundH(x - 3, z), groundH(x, z + 3), groundH(x, z - 3)];
-    for (k = 0; k < 4; k++) if (Math.abs(hh[k] - h) > 0.9 || hh[k] < 0.8) ok = false;
-    for (k = 0; k < hs.length; k++) if (Math.hypot(hs[k].x - x, hs[k].z - z) < 13) ok = false;
+    for (k = 0; k < 4; k++) if (Math.abs(hh[k] - h) > (desert ? 1.5 : 0.9) || hh[k] < 0.8) ok = false;
+    for (k = 0; k < hs.length; k++) if (Math.hypot(hs[k].x - x, hs[k].z - z) < (desert ? 11 : 13)) ok = false;
     if (!ok) continue;
     hs.push({ x: x, y: h, z: z, s: 1.0 + rnd() * 0.25, r: Math.round(rnd() * 4) * Math.PI / 2, kind: hs.length });
   }
   for (k = 0; k < 4; k++) {
     var mine = hs.filter(function (q) { return q.kind % 4 === k; });
     if (!mine.length) continue;
-    scatter(houseParts(k), mine.map(function (q) { return { x: q.x, y: q.y, z: q.z, s: q.s, r: q.r }; }));
+    scatter(desert ? sandHouseParts(k) : houseParts(k), mine.map(function (q) { return { x: q.x, y: q.y, z: q.z, s: q.s, r: q.r }; }));
   }
-  hs.forEach(function (q) { obstacles.push({ x: q.x, z: q.z, r: 3.6 * q.s, th: 3.2 * q.s, house: q.s }); });
+  hs.forEach(function (q) { if (desert) obstacles.push({ x: q.x, z: q.z, r: 3.7 * q.s, th: SAND_H[q.kind % 4] * q.s, sr: 3.5 * q.s }); else obstacles.push({ x: q.x, z: q.z, r: 3.6 * q.s, th: 3.2 * q.s, house: q.s }); });
   return hs;
 }
 function dressIsland(I) {
@@ -2863,16 +2906,62 @@ var npcMark;
   SPAWN.x = cx0; SPAWN.z = 0; SPAWN.y = y; SPAWN.yaw = -Math.PI / 2;
 })();
 
-/* doca */
+/* doca: ponte elevada de madeira com rampa, guarda-corpos, pilares e lampiões */
 (function () {
   var xs = 40; for (var x = 40; x < 170; x += 0.5) { if (terrainH(x, 0) < 0) { xs = x; break; } }
-  DOCK.x0 = xs - 5; DOCK.x1 = xs + 20; DOCK.z = 0;
-  var len = DOCK.x1 - DOCK.x0, g = new THREE.Group();
-  var plank = new THREE.Mesh(new THREE.BoxGeometry(len, 0.25, DOCK.hw * 2), stdMat(0x9a6a36)); plank.position.set(DOCK.x0 + len / 2, DOCK.y - 0.12, 0); plank.receiveShadow = true; plank.castShadow = true; g.add(plank);
-  for (var i = 0; i < len; i += 2) {
-    [-DOCK.hw, DOCK.hw].forEach(function (zz) { var p = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 3, 6), stdMat(0x5a3a1a)); p.position.set(DOCK.x0 + i + 0.5, -0.5, zz); p.castShadow = true; g.add(p); });
+  DOCK.x0 = xs - 13; DOCK.x1 = xs + 22; DOCK.z = 0; DOCK.y0 = Math.max(0.4, terrainH(DOCK.x0, 0)); DOCK.re = DOCK.x0 + (DOCK.y - DOCK.y0) / 0.3;
+  var g = new THREE.Group(), hw = DOCK.hw, wood = 0x9a6a36, dark = 0x5a3a1a, mid = 0x7a4e26, i, k;
+  var slope = Math.atan((DOCK.y - DOCK.y0) / (DOCK.re - DOCK.x0));
+  /* tábuas do piso */
+  for (x = DOCK.x0 + 0.3; x < DOCK.x1 - 0.2; x += 0.62) {
+    var y = dockY(x), pl = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.2, hw * 2 + 0.3), stdMat(Math.round(x * 1.7) % 3 === 0 ? 0x8a5a2c : wood));
+    pl.position.set(x, y - 0.1, 0); if (x < DOCK.re) pl.rotation.z = slope; pl.receiveShadow = true; pl.castShadow = true; g.add(pl);
   }
+  /* vigas longitudinais */
+  [-hw + 0.2, 0, hw - 0.2].forEach(function (zz) {
+    for (x = DOCK.x0; x < DOCK.x1 - 0.1; x += 1) {
+      var xm = Math.min(x + 0.5, DOCK.x1 - 0.05), ym = dockY(xm) - 0.45, bm = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.3, 0.3), stdMat(dark));
+      bm.position.set(xm, ym, zz); if (xm < DOCK.re) bm.rotation.z = slope; g.add(bm);
+    }
+  });
+  /* pilares com travessas e escoras em X */
+  for (x = DOCK.x0 + 3; x < DOCK.x1 - 0.5; x += 4) {
+    var yd = dockY(x);
+    [-hw + 0.25, hw - 0.25].forEach(function (zz) { var p = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, yd + 3.2, 8), stdMat(dark)); p.position.set(x, (yd - 3.2) / 2 - 0.1, zz); p.castShadow = true; g.add(p); });
+    var cb = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, hw * 2), stdMat(mid)); cb.position.set(x, yd - 0.7, 0); g.add(cb);
+    if (yd > 1.4) { [-1, 1].forEach(function (sd) { var br = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 3.0), stdMat(mid)); br.position.set(x, yd - 1.7, 0); br.rotation.x = sd * 0.62; br.position.z = 0; g.add(br); }); }
+  }
+  /* guarda-corpos: postes, corrimão e travessa; abertura do lado do barco (z+) perto do fim */
+  [-hw, hw].forEach(function (zz) {
+    for (x = DOCK.x0 + 1; x < DOCK.x1 - 0.2; x += 1.6) {
+      if (zz > 0 && x > xs + 8 && x < xs + 17) continue;
+      var yy = dockY(x), po = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.3, 0.2), stdMat(dark)); po.position.set(x, yy + 0.55, zz); po.castShadow = true; g.add(po);
+    }
+    [[1.15, 0.14], [0.6, 0.1]].forEach(function (rr) {
+      for (x = DOCK.x0 + 0.5; x < DOCK.x1 - 0.1; x += 1) {
+        if (zz > 0 && x > xs + 8 && x < xs + 17) continue;
+        var xm = Math.min(x + 0.5, DOCK.x1 - 0.05), rl = new THREE.Mesh(new THREE.BoxGeometry(1.06, rr[1], rr[1] + 0.02), stdMat(wood));
+        rl.position.set(xm, dockY(xm) + rr[0], zz); if (xm < DOCK.re) rl.rotation.z = slope; g.add(rl);
+      }
+    });
+  });
+  /* lampiões ao longo da ponte e no fim */
+  for (x = DOCK.re + 4; x < DOCK.x1; x += 9) {
+    [-1, 1].forEach(function (sd) {
+      var yy = DOCK.y, pst = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 2.6, 6), stdMat(dark)); pst.position.set(x, yy + 1.3, sd * hw); g.add(pst);
+      var lt = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffd98a, emissive: 0xffa030, emissiveIntensity: 1.1 })); lt.position.set(x, yy + 2.75, sd * hw); g.add(lt);
+    });
+  }
+  /* cabeço de amarração e rolos de corda na ponta */
+  [-1, 1].forEach(function (sd) { var bt = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 0.7, 8), stdMat(dark)); bt.position.set(DOCK.x1 - 1.2, DOCK.y + 0.35, sd * (hw - 0.5)); g.add(bt); });
   scene.add(g);
+  /* colisão dos guarda-corpos: bloqueia quem anda no piso, mas dá para pular por cima */
+  [-hw, hw].forEach(function (zz) {
+    for (x = DOCK.x0 + 3; x < DOCK.x1; x += 1) {
+      if (zz > 0 && x > xs + 8 && x < xs + 17) continue;
+      obstacles.push({ x: x, z: zz, r: 0.45, ty: dockY(x) + 1.0 });
+    }
+  });
   DOCK.bx = xs + 18;
 })();
 
@@ -5984,7 +6073,7 @@ requestAnimationFrame(frame);
       r.h.g.visible = true;
     }
     for (var k in remotes) if (!seen[k]) delRemote(k);
-    hud.textContent = '🌐 ' + online + (online === 1 ? ' jogador' : ' jogadores') + ' online · v16';
+    hud.textContent = '🌐 ' + online + (online === 1 ? ' jogador' : ' jogadores') + ' online · v18';
   }
   function connect() {
     if (!alive) return;
