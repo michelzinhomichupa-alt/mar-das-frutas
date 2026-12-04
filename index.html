@@ -420,7 +420,7 @@ function xpNeed(l) { return Math.round(40 + l * 18 + l * l * 0.05); }
 /* ================= terreno ================= */
 var ISL = [
   { id: 'inicio',  n: 'Ilha da Largada',   cx: 0,    cz: 0,    R: 86, H: 9,  plateau: 3.0, rough: 0.85, ridge: 0.12, pal: 'start',  tree: 'palm',  nt: 150, nr: 30 },
-  { id: 'selva',   n: 'Selva Esmeralda',   cx: 640,  cz: -180, R: 96, H: 14, rough: 1.15, ridge: 0.28, pal: 'selva',  tree: 'broad', nt: 330, nr: 24, boss: 'Capitão Jiboia' },
+  { id: 'selva',   n: 'Selva Esmeralda',   cx: 640,  cz: -180, R: 96, H: 14, rough: 1.15, ridge: 0.28, pal: 'selva',  tree: 'broad', nt: 0, nr: 24, fig: true, boss: 'Capitão Jiboia' },
   { id: 'vulcao',  n: 'Vulcão Rubro',      cx: 240,  cz: -700, R: 90, H: 28, crater: 11,  rough: 0.95, ridge: 0.3, pal: 'volcano', tree: 'dead', nt: 70,  nr: 70, boss: 'Capitã Brasa' },
   { id: 'gelo',    n: 'Pico Gélido',       cx: -650, cz: -260, R: 88, H: 17, rough: 1.05, ridge: 0.5, pal: 'ice',    tree: 'pine',  nt: 220, nr: 34, boss: 'Capitão Geada' },
   { id: 'deserto', n: 'Dunas Douradas',    cx: -250, cz: 700,  R: 98, H: 8, rough: 1.8, ridge: 0.1, pal: 'desert', tree: 'cactus', nt: 100, nr: 44, boss: 'Capitão Duna' },
@@ -843,6 +843,7 @@ function dressHouses(I) {
     if (h < 1.3 || h > I.H * 0.45) continue;
     if (I.id === 'inicio' && Math.abs(z) < 9 && x > 14) continue;
     if (I.crater && rr < I.R * 0.4) continue;
+    if (I.fig && rr < 34) continue;
     var ok = true, hh = [groundH(x + 3, z), groundH(x - 3, z), groundH(x, z + 3), groundH(x, z - 3)];
     for (k = 0; k < 4; k++) if (Math.abs(hh[k] - h) > 0.9 || hh[k] < 0.8) ok = false;
     for (k = 0; k < hs.length; k++) if (Math.hypot(hs[k].x - x, hs[k].z - z) < 13) ok = false;
@@ -878,7 +879,7 @@ function dressIsland(I) {
   while (rocks.length < I.nr && t2 < I.nr * 30) {
     t2++;
     var a2 = rnd() * 6.283, r2 = Math.sqrt(rnd()) * I.R * 0.95, x2 = I.cx + Math.cos(a2) * r2, z2 = I.cz + Math.sin(a2) * r2, h2 = groundH(x2, z2);
-    if (h2 < 0.2 || (I.id === 'inicio' && r2 < 20) || (I.crater && r2 < I.R * 0.12)) continue;
+    if (h2 < 0.2 || (I.id === 'inicio' && r2 < 20) || (I.crater && r2 < I.R * 0.12) || (I.fig && r2 < 17)) continue;
     var s = 1 + rnd() * 1.8;
     rocks.push({ x: x2, y: h2 + s * 0.2, z: z2, s: s, r: rnd() * 6.28 });
     obstacles.push({ x: x2, z: z2, r: s * 0.85, th: s * 1.2 });
@@ -904,6 +905,67 @@ function dressShore(I) {
   if (pts.length) scatter([{ geo: stackG, col: pal.rock }], pts);
 }
 ISL.forEach(dressShore);
+
+/* ===== Figueira Gigante da Selva Esmeralda: figueira-estranguladora enorme no centro da ilha ===== */
+function buildFig(I) {
+  var cx = I.cx, cz = I.cz, gy = groundH(cx, cz) - 1.2, UP = new THREE.Vector3(0, 1, 0), wood = [], moss = [], dk = [], lt = [], k, i;
+  function seg(x1, y1, z1, x2, y2, z2, r1, r2, sides, list) {
+    var dx = x2 - x1, dy = y2 - y1, dz = z2 - z1, L = Math.sqrt(dx * dx + dy * dy + dz * dz) || 0.01, g = new THREE.CylinderGeometry(r2, r1, L, sides || 7);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, new THREE.Vector3(dx / L, dy / L, dz / L))); g.translate((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2); (list || wood).push(g);
+  }
+  /* tronco: miolo grosso + fios entrelaçados que sobem torcidos */
+  wood.push(new THREE.CylinderGeometry(5.0, 7.4, 30, 12).translate(0, 15, 0));
+  for (k = 0; k < 11; k++) {
+    var a0 = k / 11 * 6.283, tw = 0.9 + hash(k, 1.3) * 0.8, rr0 = 6.4, rr1 = 4.6, ph = 0, px = Math.cos(a0) * rr0, pz = Math.sin(a0) * rr0, py = 0;
+    for (i = 1; i <= 5; i++) {
+      var t = i / 5, an = a0 + tw * t * 1.4, rrr = rr0 + (rr1 - rr0) * t, nx = Math.cos(an) * rrr, nz = Math.sin(an) * rrr, ny = t * 31;
+      seg(px, py, pz, nx, ny, nz, 2.2 - (i - 1) * 0.25, 2.2 - i * 0.25, 7, i % 2 ? wood : moss); px = nx; pz = nz; py = ny;
+    }
+  }
+  /* raízes-tábua enormes abrindo pelo chão */
+  var RT = [];
+  for (k = 0; k < 13; k++) {
+    var ra = k / 13 * 6.283 + hash(k, 5.5) * 0.3, rl = 15 + hash(k, 2.2) * 9, top = 9 + hash(k, 8.8) * 8;
+    seg(Math.cos(ra) * 4.2, top, Math.sin(ra) * 4.2, Math.cos(ra) * (rl * 0.55), top * 0.35, Math.sin(ra) * (rl * 0.55), 1.7, 2.0, 6, wood);
+    seg(Math.cos(ra) * (rl * 0.55), top * 0.35, Math.sin(ra) * (rl * 0.55), Math.cos(ra) * rl, -0.8, Math.sin(ra) * rl, 2.0, 0.9, 6, k % 3 ? wood : moss);
+    RT.push({ a: ra, l: rl });
+  }
+  /* galhos mestres e sub-galhos */
+  var tips = [];
+  for (k = 0; k < 9; k++) {
+    var ba = k / 9 * 6.283 + 0.25, bl = 24 + hash(k, 3.3) * 10, by1 = 38 + hash(k, 4.4) * 7, bx = Math.cos(ba) * bl, bz = Math.sin(ba) * bl;
+    seg(Math.cos(ba) * 3, 28, Math.sin(ba) * 3, bx * 0.5, 34 + hash(k, 6.1) * 4, bz * 0.5, 2.3, 1.6, 7, wood);
+    seg(bx * 0.5, 34 + hash(k, 6.1) * 4, bz * 0.5, bx, by1, bz, 1.6, 0.8, 6, wood); tips.push({ x: bx, y: by1, z: bz });
+    [-0.5, 0.5].forEach(function (da) { var l2 = bl * 0.78, ex = Math.cos(ba + da * 0.5) * l2, ez = Math.sin(ba + da * 0.5) * l2, ey = by1 + 5 + da * 2; seg(bx * 0.5, 34 + hash(k, 6.1) * 4, bz * 0.5, ex, ey, ez, 1.0, 0.5, 5, wood); tips.push({ x: ex, y: ey, z: ez }); });
+  }
+  tips.push({ x: 0, y: 46, z: 0 }, { x: 8, y: 44, z: 6 }, { x: -8, y: 45, z: -5 });
+  /* copa: massas enormes de folhas, escuras embaixo e claras em cima */
+  tips.forEach(function (p, j) {
+    var rr = 8 + hash(j, 7.7) * 4.5, b = new THREE.IcosahedronGeometry(rr, 1); b.scale(1, 0.62, 1); b.translate(p.x, p.y + 1.5, p.z); dk.push(b);
+    var b2 = new THREE.IcosahedronGeometry(rr * 0.72, 1); b2.scale(1, 0.6, 1); b2.translate(p.x * 0.9 + 1.5, p.y + 5.5, p.z * 0.9 - 1); lt.push(b2);
+  });
+  for (k = 0; k < 8; k++) { var ma = k / 8 * 6.283 + 0.6, mm = new THREE.IcosahedronGeometry(9, 1); mm.scale(1, 0.55, 1); mm.translate(Math.cos(ma) * 14, 40, Math.sin(ma) * 14); dk.push(mm); }
+  /* raízes aéreas penduradas dos galhos; as mais longas chegam ao chão e viram pilares */
+  var pil = [];
+  for (k = 0; k < 46; k++) {
+    var tp = tips[k % tips.length], f = 0.35 + hash(k, 9.9) * 0.6, vx = tp.x * f + (hash(k, 1.9) - 0.5) * 8, vz = tp.z * f + (hash(k, 2.9) - 0.5) * 8, vy0 = 30 + hash(k, 3.9) * 8, ground = k % 3 === 0, vy1 = ground ? -0.5 : 3 + hash(k, 4.9) * 18;
+    seg(vx, vy0, vz, vx + (hash(k, 6.9) - 0.5) * 1.5, vy1, vz + (hash(k, 7.9) - 0.5) * 1.5, ground ? 0.8 : 0.35, 0.25, 5, k % 2 ? wood : moss);
+    if (ground && Math.hypot(vx, vz) > 9) pil.push({ x: vx, z: vz });
+  }
+  var G = new THREE.Group(); G.position.set(cx, gy, cz);
+  [[wood, 0x7a6a58], [moss, 0x4f6e3c], [dk, 0x23742f], [lt, 0x4aae4c]].forEach(function (p) {
+    if (!p[0].length) return;
+    var m = new THREE.Mesh(mergeGeos(p[0]), new THREE.MeshStandardMaterial({ color: p[1], roughness: 0.95, flatShading: true }));
+    m.castShadow = true; m.receiveShadow = true; G.add(m);
+  });
+  scene.add(G);
+  /* colisão: tronco, raízes-tábua (dá para pular em cima) e pilares */
+  obstacles.push({ x: cx, z: cz, r: 7.6, th: 60, sr: 7.6 });
+  RT.forEach(function (q) { for (var d = 9; d < q.l * 0.85; d += 4) obstacles.push({ x: cx + Math.cos(q.a) * d, z: cz + Math.sin(q.a) * d, r: 1.6, th: Math.max(1.5, 7 - d * 0.28), sr: 1.5 }); });
+  pil.forEach(function (q) { obstacles.push({ x: cx + q.x, z: cz + q.z, r: 0.9, th: 30, sr: 0.9 }); });
+  I.figTop = gy + 48;
+}
+ISL.forEach(function (I) { if (I.fig) buildFig(I); });
 
 /* ===== construções das ilhas especiais ===== */
 function mkBox(parent, w, h, d, col, x, y, z, rough) { var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), stdMat(col, rough === undefined ? 0.85 : rough)); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; }
@@ -5859,7 +5921,7 @@ requestAnimationFrame(frame);
       r.h.g.visible = true;
     }
     for (var k in remotes) if (!seen[k]) delRemote(k);
-    hud.textContent = '🌐 ' + online + (online === 1 ? ' jogador' : ' jogadores') + ' online · v14';
+    hud.textContent = '🌐 ' + online + (online === 1 ? ' jogador' : ' jogadores') + ' online · v15';
   }
   function connect() {
     if (!alive) return;
