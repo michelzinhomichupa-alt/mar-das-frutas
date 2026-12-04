@@ -3685,8 +3685,29 @@ function executeCheck(s, sw) {
   }, 330);
   slowT = 0.6; speedLines(0.4);
 }
+/* espada imbuída: com uma fruta equipada o corte ganha a cor e o efeito do elemento */
+function swordImbue(s) {
+  var id = hasFruit() ? save.act : null, F = id ? FRUITS[id] : null, o = {};
+  if (P.hArm > 0) return { col: 0xff1a38, o: o, id: null, boost: 1.1 };
+  if (!F) return { col: s.col, o: o, id: null, boost: 1 };
+  if (id === 'chama' || id === 'magma' || id === 'dragao' || id === 'fenix') o.burn = 2;
+  else if (id === 'gelo' || id === 'areia') o.slow = 1.6;
+  else if (id === 'raio') o.stun = 0.35;
+  return { col: F.col, o: o, id: id, boost: P.mode > 0 ? 1.45 : 1.15 };
+}
+function swordEnergyFx(s, sw, im, strong) {
+  var face = Math.atan2(sw.dx, sw.dz), R = s.reach + 1.2, k, n = strong ? 22 : 12;
+  crescentFx(P.x, P.y + 1.2, P.z, face, R * (strong ? 1.25 : 1) * im.boost, strong ? 1.8 : 1.2, im.col, strong ? 0.5 : 0.35, 0.25, 1.0, strong ? 18 : 12);
+  if (P.mode > 0 || strong) crescentFx(P.x, P.y + 1.0, P.z, face, R * 0.85 * im.boost, 0.9, 0xffffff, 0.3, -0.35, 0.8, 10);
+  for (k = 0; k < n; k++) {
+    var an = face - 1.1 + 2.2 * k / (n - 1), rr = R * (0.7 + Math.random() * 0.4), px = P.x + Math.sin(an) * rr, pz = P.z + Math.cos(an) * rr;
+    if (im.id) elemTrail(im.id, px, P.y + 0.9 + Math.random() * 0.8, pz, 1);
+    else burst(PSA, px, P.y + 1.1, pz, 2, 3, im.col, 0.35, 0.4, 0, 1);
+  }
+  if (strong) { ringFx(P.x, P.y + 0.15, P.z, R * 1.2, im.col, 0.45); ringFx(P.x, P.y + 0.3, P.z, R * 0.7, 0xffffff, 0.3); shake = Math.max(shake, 0.28); screenFlash(im.col, 0.1); }
+}
 function swingHit() {
-  var s = curSword(), sw = P.swing, reach = s.reach + 0.7;
+  var s = curSword(), sw = P.swing, reach = s.reach + 0.7, im = swordImbue(s);
   if (s.id === 'punho') { punchHit(s, sw); return; }
   executeCheck(s, sw);
   if (sw.fin) {
@@ -3698,18 +3719,25 @@ function swingHit() {
       if (fd > 0.3 && (fdx * sw.dx + fdz * sw.dz) / fd < -0.15) continue;
       dmgEnemy(fe, swordDmg() * 2.8 * (0.95 + Math.random() * 0.1), { kx: sw.dx * 8, kz: sw.dz * 8, col: s.col, power: true, stun: 1.2, sfx: 'CORTE!' });
     }
-    swordWave(s.rar === 'c' ? { id: 'sabre', rar: 'r', reach: s.reach + 0.8, col: s.col } : s, sw);
+    swordEnergyFx(s, sw, im, true);
+    swordWave(s.rar === 'c' ? { id: 'sabre', rar: 'r', reach: s.reach + 0.8, col: im.col } : s, sw);
     return;
   }
-  slashFx(P.x, P.y, P.z, P.face, s.reach + 0.2, P.mode > 0 && FRUITS[save.act] ? FRUITS[save.act].col : s.col);
+  slashFx(P.x, P.y, P.z, P.face, s.reach + 0.2, im.col);
+  swordEnergyFx(s, sw, im, false);
+  var hitAny = false;
   for (var i = 0; i < enemies.length; i++) {
     var e = enemies[i]; if (e.dead) continue;
     var dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz);
     if (d > reach + e.r) continue;
     if (d > 0.3 && (dx * sw.dx + dz * sw.dz) / d < 0.3) continue;
-    dmgEnemy(e, swordDmg() * (0.9 + Math.random() * 0.2), { kx: sw.dx * 3.5, kz: sw.dz * 3.5, col: s.col });
+    var oo = { kx: sw.dx * 3.5, kz: sw.dz * 3.5, col: im.col }, kk; for (kk in im.o) oo[kk] = im.o[kk];
+    dmgEnemy(e, swordDmg() * (0.9 + Math.random() * 0.2) * im.boost, oo); hitAny = true;
+    burst(PSA, e.x, e.y + 1.2, e.z, 12, 6, im.col, 0.3, 0.45, 0, 1); ringFx(e.x, e.y + 1.1, e.z, 1.6, im.col, 0.2);
   }
-  swordWave(s, sw);
+  if (hitAny) { slowT = Math.max(slowT, 0.05); shake = Math.max(shake, 0.12); }
+  if (s.rar === 'c' && (im.id || P.mode > 0)) swordWave({ id: 'sabre', rar: 'r', reach: s.reach, col: im.col }, sw);
+  else swordWave(s, sw);
 }
 /* corte de espada: onda em arco que voa e atravessa os inimigos; cada espada tem o seu efeito */
 function swordWave(s, sw) {
@@ -4856,6 +4884,7 @@ window.addEventListener('keydown', function (e) {
   if (ui.open) return;
   keys[e.code] = true;
   if (e.code === 'Space' && !e.repeat) { P.jumpBuf = 0.14; }
+  if (e.repeat && e.code !== 'KeyJ') return; /* segurar a tecla não repete poderes, formas, dash nem interação */
   if (e.code === 'KeyE') {
     if (interactTarget()) interact();
     else if (hasFruit() && !P.dead && !P.boat) {
@@ -5605,7 +5634,7 @@ requestAnimationFrame(frame);
       r.h.g.visible = true;
     }
     for (var k in remotes) if (!seen[k]) delRemote(k);
-    hud.textContent = '🌐 ' + online + (online === 1 ? ' jogador' : ' jogadores') + ' online · v9';
+    hud.textContent = '🌐 ' + online + (online === 1 ? ' jogador' : ' jogadores') + ' online · v11';
   }
   function connect() {
     if (!alive) return;
