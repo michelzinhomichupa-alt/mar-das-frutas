@@ -1,0 +1,23 @@
+COMO GERAR O APK (Android 5.1 ou mais novo) - sem instalar nada no PC
+=====================================================================
+O GitHub compila o APK para voce, de graca.
+
+1) Abra seu repositorio mar-das-frutas no GitHub.
+2) Add file > Create new file.
+3) No nome do arquivo digite exatamente:  .github/workflows/apk.yml
+   (ao digitar a barra "/" ele cria as pastas sozinho)
+4) Abra o arquivo apk.yml desta pasta no Bloco de Notas, copie TUDO e cole na caixa grande.
+5) Commit changes.
+6) Va na aba "Actions". Aparece "Gerar APK do Mar das Frutas" rodando (5 a 10 minutos).
+   Se nao iniciar sozinho: clique nele > Run workflow.
+7) Quando ficar verde, clique na execucao e, la embaixo em "Artifacts", baixe "MarDasFrutas-APK".
+   Descompacte o zip: dentro esta o app-debug.apk.
+8) Mande o app-debug.apk para o celular (WhatsApp, cabo ou Drive), toque nele e permita
+   "instalar apps desconhecidos". Pronto.
+
+Sempre que voce subir um index.html novo no GitHub, o APK novo e gerado sozinho.
+
+Observacoes:
+- O app e deitado e em tela cheia.
+- O multiplayer usa o servidor do Render (mar-das-frutas-fsn2.onrender.com). Na 1a vez ele pode demorar ~1 min para acordar.
+- O APK e "debug" (assinado com chave de teste): serve para instalar e jogar, mas nao para publicar na Play Store.
