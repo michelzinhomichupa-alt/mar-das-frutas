@@ -1,0 +1,74 @@
+name: Gerar APK do Mar das Frutas
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'index.html'
+      - '.github/workflows/apk.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Preparar projeto Android (Capacitor)
+        run: |
+          mkdir app && cd app
+          mkdir -p www/lib
+          cp ../index.html www/index.html
+          # baixa o three.js e os efeitos para o app funcionar sem depender de CDN
+          i=0
+          grep -o 'https://[^"]*\.js' www/index.html | sort -u | while read url; do
+            f="lib/$(echo "$url" | sed 's#.*/##')"
+            curl -fsSL "$url" -o "www/$f"
+            sed -i "s#$url#$f#g" www/index.html
+          done
+          cat > package.json <<'JSON'
+          {
+            "name": "mar-das-frutas",
+            "version": "1.0.0",
+            "private": true,
+            "dependencies": {
+              "@capacitor/android": "^6.1.0",
+              "@capacitor/cli": "^6.1.0",
+              "@capacitor/core": "^6.1.0"
+            }
+          }
+          JSON
+          cat > capacitor.config.json <<'JSON'
+          {
+            "appId": "com.marfrutas.jogo",
+            "appName": "Mar das Frutas",
+            "webDir": "www",
+            "backgroundColor": "#0b1a2b",
+            "android": { "allowMixedContent": true }
+          }
+          JSON
+          npm install
+          npx cap add android
+          # tela cheia e sempre deitado
+          sed -i 's#<style name="AppTheme.NoActionBar" parent="\([^"]*\)">#&\n        <item name="android:windowFullscreen">true</item>#' android/app/src/main/res/values/styles.xml
+          sed -i 's#android:name="\([^"]*\)MainActivity"#& android:screenOrientation="sensorLandscape"#' android/app/src/main/AndroidManifest.xml
+          npx cap sync android
+
+      - name: Compilar APK
+        working-directory: app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MarDasFrutas-APK
+          path: app/android/app/build/outputs/apk/debug/app-debug.apk
