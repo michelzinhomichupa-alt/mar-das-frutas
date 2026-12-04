@@ -466,8 +466,9 @@ function islandH(I, x, z) {
   if (I.plateau !== undefined) h = lerp(h, I.plateau, smooth(0.34, 0.24, d));
   if (I.id === 'inicio') { var cd = Math.abs(x - creekX(z)), cw = smooth(4.8, 2.3, cd); if (h > -1.6) h += (-1.6 - h) * cw; }
   if (I.crater) {
-    var rr = r / (I.R * 0.12); h -= Math.exp(-rr * rr) * I.crater;
-    var rim = (r - I.R * 0.15) / (I.R * 0.06); h += Math.exp(-rim * rim) * 2.5;
+    /* caldeira larga: parede íngreme, piso de basalto e lago de lava no meio */
+    var cal = smooth(0.34, 0.25, d); h = lerp(h, 3.0 + noise(x, z, I.seed) * 0.25, cal);
+    var rim = (d - 0.36) / 0.045; h += Math.exp(-rim * rim) * 2.6;
   }
   return h;
 }
@@ -492,8 +493,13 @@ function islandAt(x, z) {
   for (var i = 0; i < ISL.length; i++) { var I = ISL[i]; if (Math.hypot(x - I.cx, z - I.cz) < I.R * 1.02) return I; }
   return null;
 }
+var LAVA_Y = 3.35, lavaFlows = [];
 function inLava(x, z) {
-  var I = ISL[2]; return Math.hypot(x - I.cx, z - I.cz) < I.R * 0.085;
+  var I = ISL[2], dd = Math.hypot(x - I.cx, z - I.cz);
+  if (dd < I.R * 0.2) return true;
+  if (dd > I.R * 1.0) return false;
+  for (var i = 0; i < lavaFlows.length; i++) { var p = lavaFlows[i]; if (Math.abs(x - p[0]) < 1.5 && Math.abs(z - p[1]) < 1.5 && Math.hypot(x - p[0], z - p[1]) < 1.4) return true; }
+  return false;
 }
 var obstacles = [];
 /* telhados sólidos: pirâmides (quadradas), cones (round) e cúpulas (dome). Superfície sobe do beiral até a ponta */
@@ -570,7 +576,8 @@ function moveXZ(e, dx, dz, r, swim) {
 function colorFor(I, h, ny, x, z, r, out) {
   var p = PAL[I.pal];
   var j = 0.92 + 0.16 * hash(x * 0.7, z * 0.7);
-  if (I.crater && r < I.R * 0.095) { out.setHex(0xff5a1f); return out; }
+  if (I.crater && r < I.R * 0.2) { out.setHex(0xff5a1f); return out; }
+  if (I.crater && r < I.R * 0.29) { out.setHex(0x2e1b17); return out.multiplyScalar(0.8 + 0.4 * hash(x * 0.9, z * 0.9)); }
   if (h < 0) {
     var t = clamp(-h / 2.2, 0, 1);
     out.setHex(p.beach).multiplyScalar(0.8); tmpC.setHex(0x0c4a7a); out.lerp(tmpC, t); return out;
@@ -2677,6 +2684,63 @@ var npcCh = makeHuman({ skin: 0xd9a470, shirt: 0x6a3fa0, pants: 0x2a1f3d, boots:
 npcCh.g.position.set(NPC.x, plY, NPC.z); npcCh.g.rotation.y = 0.2; scene.add(npcCh.g);
 var lantern = new THREE.PointLight(0xffc060, 1.1, 26, 2); lantern.position.set(NPC.x + 1, plY + 3, NPC.z - 1); scene.add(lantern);
 var lavaLight = new THREE.PointLight(0xff5a1f, 2.4, 100, 2); lavaLight.position.set(ISL[2].cx, groundH(ISL[2].cx, ISL[2].cz) + 3, ISL[2].cz); scene.add(lavaLight);
+lavaLight.position.y += 2; lavaLight.distance = 150;
+var lavaLake = null, lavaTex = null, lavaTex2 = null, lavaMesh2 = null, lavaEmit = 0, lavaEruptT = 6;
+(function buildLava() {
+  var I = ISL[2], RL = I.R * 0.2, cv = document.createElement('canvas'); cv.width = cv.height = 128; var g = cv.getContext('2d'), i;
+  g.fillStyle = '#ff6a14'; g.fillRect(0, 0, 128, 128);
+  for (i = 0; i < 90; i++) { var x = (i * 53) % 128, y = (i * 97) % 128, rr = 6 + (i % 7) * 4; var gr = g.createRadialGradient(x, y, 1, x, y, rr); gr.addColorStop(0, i % 3 ? '#ffe45a' : '#ffb02a'); gr.addColorStop(1, 'rgba(255,100,20,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, rr, 0, 6.283); g.fill(); }
+  g.strokeStyle = '#4a0f06'; g.lineWidth = 3; g.lineCap = 'round';
+  for (i = 0; i < 16; i++) { g.beginPath(); var sx = (i * 41) % 128, sy = (i * 67) % 128; g.moveTo(sx, sy); g.lineTo(sx + 18 - (i % 5) * 7, sy + 10 + (i % 4) * 6); g.lineTo(sx + 30 - (i % 3) * 9, sy + 26); g.stroke(); }
+  lavaTex = new THREE.CanvasTexture(cv); lavaTex.wrapS = lavaTex.wrapT = THREE.RepeatWrapping; lavaTex.repeat.set(4, 4);
+  lavaTex2 = lavaTex.clone(); lavaTex2.needsUpdate = true; lavaTex2.repeat.set(2.5, 2.5);
+  lavaLake = new THREE.Mesh(new THREE.CircleGeometry(RL * 1.03, 48), new THREE.MeshBasicMaterial({ map: lavaTex, color: 0xffffff, fog: false }));
+  lavaLake.rotation.x = -Math.PI / 2; lavaLake.position.set(I.cx, LAVA_Y, I.cz); lavaLake.userData.noOutline = true; scene.add(lavaLake);
+  lavaMesh2 = new THREE.Mesh(new THREE.CircleGeometry(RL * 1.02, 48), new THREE.MeshBasicMaterial({ map: lavaTex2, color: 0xffc860, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  lavaMesh2.rotation.x = -Math.PI / 2; lavaMesh2.position.set(I.cx, LAVA_Y + 0.06, I.cz); lavaMesh2.userData.noOutline = true; scene.add(lavaMesh2);
+  /* rios de lava descendo pela encosta */
+  var nf = 5, f, q;
+  for (f = 0; f < nf; f++) {
+    var ang = f / nf * 6.283 + 0.4, px = I.cx + Math.cos(ang) * I.R * 0.36, pz = I.cz + Math.sin(ang) * I.R * 0.36, pts = [], ha = ang;
+    for (q = 0; q < 34; q++) {
+      pts.push([px, pz]);
+      /* segue a descida do terreno: testa 3 direções e escolhe a mais baixa */
+      var best = null, bh = 1e9, da;
+      for (da = -0.7; da <= 0.71; da += 0.7) { var tx = px + Math.cos(ha + da) * 3, tz = pz + Math.sin(ha + da) * 3, th = terrainH(tx, tz) + Math.abs(da) * 0.4; if (th < bh) { bh = th; best = da; } }
+      ha += best * 0.6; px += Math.cos(ha) * 3; pz += Math.sin(ha) * 3;
+      if (terrainH(px, pz) < 0.4) break;
+    }
+    if (pts.length < 4) continue;
+    var pos = [], uv = [], idx = [], wd = 1.5;
+    pts.forEach(function (p, k) {
+      var nx2 = pts[Math.min(pts.length - 1, k + 1)], pv = pts[Math.max(0, k - 1)], dx = nx2[0] - pv[0], dz = nx2[1] - pv[1], l = Math.hypot(dx, dz) || 1, ox = -dz / l * wd, oz = dx / l * wd, w2 = wd * (0.7 + 0.5 * Math.sin(k * 0.9 + f));
+      pos.push(p[0] - ox * w2 / wd, terrainH(p[0] - ox * w2 / wd, p[1] - oz * w2 / wd) + 0.12, p[1] - oz * w2 / wd, p[0] + ox * w2 / wd, terrainH(p[0] + ox * w2 / wd, p[1] + oz * w2 / wd) + 0.12, p[1] + oz * w2 / wd);
+      uv.push(0, k * 0.4, 1, k * 0.4); lavaFlows.push([p[0], p[1]]);
+    });
+    for (q = 0; q < pts.length - 1; q++) { var a2 = q * 2; idx.push(a2, a2 + 1, a2 + 2, a2 + 1, a2 + 3, a2 + 2); }
+    var fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); fg.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2)); fg.setIndex(idx);
+    var fm = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ map: lavaTex, color: 0xffffff, side: THREE.DoubleSide, fog: false })); fm.frustumCulled = false; fm.userData.noOutline = true; scene.add(fm);
+  }
+})();
+function updLava(dt) {
+  if (!lavaLake) return;
+  var I = ISL[2], RL = I.R * 0.2;
+  lavaTex.offset.set(T * 0.02, T * 0.012); lavaTex2.offset.set(-T * 0.015, T * 0.026);
+  lavaMesh2.material.opacity = 0.35 + Math.sin(T * 2.2) * 0.12;
+  if (Math.hypot(P.x - I.cx, P.z - I.cz) > I.R * 1.5) return;
+  lavaEmit += dt * 26;
+  while (lavaEmit > 1) {
+    lavaEmit -= 1; var a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * RL * 0.95;
+    pf(PSA, I.cx + Math.cos(a) * r, LAVA_Y + 0.2, I.cz + Math.sin(a) * r, (Math.random() - 0.5) * 1.2, 2 + Math.random() * 4, (Math.random() - 0.5) * 1.2, 0.8 + Math.random() * 0.6, 0.45, 0.1, Math.random() < 0.5 ? 0xff7a20 : 0xffd060, 0.95, 7, 0.4);
+    if (Math.random() < 0.18) pf(PSN, I.cx + Math.cos(a) * r, LAVA_Y + 1, I.cz + Math.sin(a) * r, (Math.random() - 0.5), 2 + Math.random() * 2, (Math.random() - 0.5), 2.2, 2.2, 3.5, 0x3a2a26, 0.5, -0.3, 0.5);
+  }
+  lavaEruptT -= dt;
+  if (lavaEruptT <= 0) {
+    lavaEruptT = 7 + Math.random() * 6; var ea = Math.random() * 6.283, er = Math.random() * RL * 0.6, ex = I.cx + Math.cos(ea) * er, ez = I.cz + Math.sin(ea) * er, k;
+    for (k = 0; k < 70; k++) pf(PSA, ex, LAVA_Y + 0.3, ez, (Math.random() - 0.5) * 7, 10 + Math.random() * 16, (Math.random() - 0.5) * 7, 1.2 + Math.random() * 0.7, 0.8, 0.2, Math.random() < 0.5 ? 0xff4a14 : 0xffc040, 0.95, 20, 0.3);
+    ringFx(ex, LAVA_Y + 0.3, ez, 6, 0xff7a20, 0.6); if (Math.hypot(P.x - ex, P.z - ez) < 60) shake = Math.max(shake, 0.18);
+  }
+}
 var npcMark;
 (function () {
   var cv = document.createElement('canvas'); cv.width = cv.height = 96; var g = cv.getContext('2d');
@@ -2907,7 +2971,34 @@ function femaleize(ch, boss, hairCol) {
     for (var k = 0; k < 5; k++) { var ka = k / 5 * 6.283, pt = mk(new THREE.ConeGeometry(0.04, 0.16, 5), 0xf2c860, 0.3, 0.6); pt.position.set(Math.cos(ka) * 0.2, 2.37, Math.sin(ka) * 0.2); b.add(pt); var gm = mk(new THREE.SphereGeometry(0.03, 6, 5), 0xff4a8a, 0.2); gm.position.set(Math.cos(ka) * 0.2, 2.46, Math.sin(ka) * 0.2); b.add(gm); }
   }
 }
+function lavaSpot(I) {
+  if (Math.random() < 0.6) for (var k = 0; k < 30; k++) { var a = Math.random() * 6.283, rr = I.R * (0.215 + Math.random() * 0.07), x = I.cx + Math.cos(a) * rr, z = I.cz + Math.sin(a) * rr; if (!inLava(x, z) && !blockedAt(x, z, groundH(x, z), 0.8)) return { x: x, z: z, y: groundH(x, z) }; }
+  return randomLand(I, 1.2, I.H * 0.65, I.R * 0.36);
+}
+function spawnLavaMonster(I) {
+  var pos = lavaSpot(I), imp = Math.random() < 0.4, tier = I.tier;
+  var ho = imp ? { skin: 0xc2461c, shirt: 0x7a2a12, pants: 0x4a1a0c, boots: 0x2a0e08, sash: 0xffb02a, hat: 'none', hatCol: 0x000000, hairCol: 0xffa020, eye: 0xffee60, scale: 0.9 }
+    : { skin: 0x2e1c16, shirt: 0x3a2018, pants: 0x2a1610, boots: 0x1a0d09, sash: 0xff5a1f, hat: 'none', hatCol: 0x000000, hairCol: 0xff5a14, eye: 0xffcc30, scale: 1.85 };
+  var ch = makeHuman(ho);
+  var rockM = stdMat(0x23140f, 0.9), glowM = new THREE.MeshBasicMaterial({ color: 0xff7a20 }), k;
+  for (k = 0; k < (imp ? 2 : 5); k++) {
+    var sp = new THREE.Mesh(new THREE.ConeGeometry(imp ? 0.08 : 0.16, imp ? 0.45 : 0.7, 5), imp ? glowM : rockM);
+    if (imp) sp.position.set(k ? 0.14 : -0.14, 1.95, 0); else sp.position.set((k - 2) * 0.28, 2.05 - Math.abs(k - 2) * 0.08, -0.15);
+    if (!imp) { sp.rotation.x = -0.4; sp.position.y -= 0.1; }
+    sp.rotation.z = imp ? (k ? -0.3 : 0.3) : (k - 2) * 0.18; ch.g.add(sp);
+  }
+  var core = glowSprite(0xff6a1f, imp ? 1.5 : 2.6, 0.85); core.position.set(0, imp ? 1.2 : 1.35, 0.3); ch.g.add(core);
+  ch.g.scale.setScalar(imp ? 1 : 1);
+  var sw = makeSword({ col: 0xff6a1f, len: imp ? 0.9 : 1.6, wid: imp ? 0.14 : 0.3, curve: 0.2, glow: true }); ch.hand.add(sw);
+  ch.g.visible = false; scene.add(ch.g);
+  var bar = makeBar(imp ? 1.3 : 2.4); bar.position.y = imp ? 2.6 : 4.7; bar.visible = false; ch.g.add(bar); bar.scale.setScalar(imp ? 1 : 1 / 1.85);
+  var e = { x: pos.x, y: pos.y, z: pos.z, hx: pos.x, hz: pos.z, I: I, tier: tier, boss: false, id: 'lava' + enemies.length, lava: true, imp: imp, name: imp ? 'Diabrete de Lava' : 'Golem de Lava',
+    maxHp: imp ? 60 + tier * 12 : 190 + tier * 30, dmg: imp ? 10 + tier * 2 : 22 + tier * 3, reach: imp ? 2.2 : 3.2, spd: imp ? 7.4 : 3.8, r: imp ? 0.45 : 0.95,
+    ch: ch, bar: bar, state: 'idle', st: 0, face: Math.random() * 6.28, wander: 0, wx: pos.x, wz: pos.z, freeze: 0, stun: 0, slow: 0, burn: 0, flash: 0, atk: 0, dead: false, deathT: 0, respawn: 0, kx: 0, kz: 0, phase: Math.random() * 6 };
+  e.lvl = (imp ? 5 : 9) + tier * 3 + rndI(4); e.fruit = null; e.hp = e.maxHp; enemies.push(e); return e;
+}
 function spawnEnemy(I, boss) {
+  if (I.id === 'vulcao' && !boss) return spawnLavaMonster(I);
   var pos = randomLand(I, 1.2, I.H * 0.65, I.id === 'inicio' ? 26 : 8);
   var cols = [[0x8a2a2a, 0x2a2a3a], [0x2a4a6a, 0x3a2a2a], [0x4a4a2a, 0x2a2a2a], [0x5a2a5a, 0x2a2a3a]];
   var c = cols[rndI(cols.length)], tier = I.tier;
@@ -2933,7 +3024,7 @@ function spawnEnemy(I, boss) {
 function reviveEnemy(e) {
   if (e.sea) { reviveSea(e); return; }
   if (e.ship) { reviveMarine(e); return; }
-  var pos = randomLand(e.I, 1.2, e.I.H * 0.65, e.I.id === 'inicio' ? 26 : 8);
+  var pos = e.lava ? lavaSpot(e.I) : randomLand(e.I, 1.2, e.I.H * 0.65, e.I.id === 'inicio' ? 26 : 8);
   e.x = e.hx = pos.x; e.z = e.hz = pos.z; e.y = pos.y; e.hp = e.maxHp; e.dead = false; e.state = 'idle'; e.freeze = e.stun = e.slow = e.burn = 0;
   e.ch.g.visible = true; e.ch.g.rotation.set(0, 0, 0); e.ch.body.rotation.set(0, 0, 0); e.bar.visible = false;
 }
@@ -3237,16 +3328,16 @@ function spawnFruitRandom(awayFrom) {
   return I;
 }
 /* Ilha do Sea Beast: um tubarão gigante e feio aparece a cada 1 hora */
-var BEAST_I = ISL.filter(function (I) { return I.id === 'beast'; })[0], beastTimer = 3600, sharkE = null;
+var BEAST_I = ISL.filter(function (I) { return I.id === 'beast'; })[0], beastTimer = 7200, beastArrowT = 0, sharkE = null;
 function sharkPlace(e) {
   for (var k = 0; k < 60; k++) { var a = Math.random() * 6.283, rr = BEAST_I.R * 1.5 + Math.random() * 25, x = BEAST_I.cx + Math.cos(a) * rr, z = BEAST_I.cz + Math.sin(a) * rr; if (seaOK(x, z)) { e.x = e.hx = e.wx = x; e.z = e.hz = e.wz = z; return; } }
   e.x = e.hx = e.wx = BEAST_I.cx + 70; e.z = e.hz = e.wz = BEAST_I.cz;
 }
 function spawnBeastFruit(announce) {
-  if (!sharkE) { sharkE = spawnSea('shark', BEAST_I.cx + 70, BEAST_I.cz, 0); sharkPlace(sharkE); if (announce) toast('O Sea Beast surgiu perto da Ilha do Sea Beast!', 4500); return; }
+  if (!sharkE) { sharkE = spawnSea('shark', BEAST_I.cx + 70, BEAST_I.cz, 0); sharkPlace(sharkE); if (announce) { toast('O Sea Beast surgiu perto da Ilha do Sea Beast!', 4500); beastArrowT = 180; } return; }
   if (!sharkE.dead) return;
   sharkPlace(sharkE); sharkE.hp = sharkE.maxHp; sharkE.dead = false; sharkE.state = 'patrol'; sharkE.freeze = sharkE.stun = sharkE.slow = sharkE.burn = 0; sharkE.cd = 2; sharkE.ch.g.visible = true; sharkE.ch.g.rotation.set(0, 0, 0); sharkE.bar.visible = false;
-  if (announce) toast('O Sea Beast surgiu de novo na Ilha do Sea Beast! Siga a seta.', 5000);
+  if (announce) { toast('O Sea Beast surgiu de novo na Ilha do Sea Beast! Siga a seta.', 5000); beastArrowT = 180; }
 }
 /* moedas no mundo */
 var coinGeo = new THREE.CylinderGeometry(0.4, 0.4, 0.1, 18); coinGeo.rotateX(Math.PI / 2);
@@ -3552,6 +3643,7 @@ function killEnemy(e) {
   if (e.sea) { killSea(e); return; }
   if (e.ship && e.cap && !e.dead) { var cf = pickFruit(pickRarity(['e', 'l'])); collectFruit(cf, true); save.coins += 400; toast('Capitão da Armada derrotado! Você ganhou a ' + FRUITS[cf].n + ' e 400 moedas.', 4200); }
   e.dead = true; e.deathT = 0; e.respawn = e.boss ? 99999 : 75; e.bar.visible = false;
+  if (e.lava) { burst(PSA, e.x, e.y + 1.2, e.z, 40, 8, 0xff7a20, 0.5, 0.7, 6, 2); ringFx(e.x, e.y + 0.3, e.z, 4, 0xff5a1f, 0.5); if (Math.random() < (e.imp ? 0.05 : 0.14)) { spawnFruitAt(e.x, e.z, 'magma', true); toast('DROP RARO! Fruta do Magma (Logia)', 4000); } }
   var coin = e.boss ? 150 + rndI(60) : 8 + e.tier * 4 + rndI(8);
   addXP(Math.round((10 + (e.lvl || 1) * 3) * (e.boss ? 6 : 1)));
   save.coins += coin; floatText(e.x, e.y + 2.6, e.z, '+' + coin, 'gold'); beep(880, 0.1, 'triangle', 0.05); burst(PSA, e.x, e.y + 1.2, e.z, 24, 7, 0xffd23f, 0.4, 0.7, 8, 2);
@@ -4379,6 +4471,8 @@ function updEnemy(e, dt) {
   ch.armR.rotation.x = e.state === 'wind' ? -2.5 : (e.state === 'recover' ? 0.5 : sw * 0.6);
   var gl = 0, gc = 0;
   if (e.flash > 0) { gl = 0.9; gc = 0xffffff; } else if (e.freeze > 0) { gl = 0.7; gc = 0x66ccff; } else if (e.burn > 0) { gl = 0.5 + Math.sin(T * 30) * 0.2; gc = 0xff5500; } else if (e.state === 'wind') { gl = 0.55; gc = 0xff2020; } else if (e.stun > 0) { gl = 0.4; gc = 0xffe45a; }
+  if (e.lava && gl === 0) { gc = 0xff4a10; gl = 0.45 + Math.sin(T * 5 + e.phase) * 0.15; }
+  if (e.lava && Math.random() < dt * (e.imp ? 14 : 22)) pf(PSA, e.x + (Math.random() - 0.5) * 0.8, e.y + 0.4 + Math.random() * (e.imp ? 1.2 : 2.4), e.z + (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.6, 1.4 + Math.random() * 1.5, (Math.random() - 0.5) * 0.6, 0.6, 0.4, 0.1, Math.random() < 0.5 ? 0xff7a20 : 0xffc040, 0.85, -1, 0.5);
   glowChar(ch, gc, gl);
   if (e.bar.visible) { e.bar.quaternion.copy(camera.quaternion); }
 }
@@ -4442,7 +4536,7 @@ function updPlayer(dt) {
   if (!P.ground || P.vy > 0) { P.vy -= 32 * dt * (wingy ? 0.4 : 1); if (wingy && P.vy < -4) P.vy = -4; P.y += P.vy * dt; if (P.y <= gh) { if (awk.on && P.vy < -7 && !P.swim) { P.y = gh; P.vy = Math.min(17, -P.vy * 0.62); P.ground = false; ringFx(P.x, gh + 0.1, P.z, 3, 0xff9cc8, 0.3); sfx('jump'); } else { P.y = gh; P.vy = 0; P.ground = true; } } else P.ground = false; }
   else { if (P.y - gh > 0.35) { P.ground = false; } else { P.y = gh; } }
   if (P.ground) P.coyote = 0.1;
-  if (!P.god && inLava(P.x, P.z) && P.y < 14) { P.hp -= 30 * dt; P.combat = 6; if (P.hp <= 0) { P.cause = 'Queimado na lava do Vulcão Rubro'; die(); } }
+  if (!P.god && inLava(P.x, P.z) && P.y < 7) { P.hp -= 30 * dt; P.combat = 6; if (P.hp <= 0) { P.cause = 'Queimado na lava do Vulcão Rubro'; die(); } }
   /* face */
   modeAura(dt);
   if (swordMesh) swordMesh.visible = true;
@@ -4786,6 +4880,7 @@ function drawMini() {
   mg.drawImage(mbase, 0, 0);
   if (sharkE && !sharkE.dead) { mg.fillStyle = '#ff2a2a'; mg.strokeStyle = '#fff'; mg.lineWidth = 1.5; mg.beginPath(); mg.arc(mapX(sharkE.x), mapY(sharkE.z), 5, 0, 6.283); mg.fill(); mg.stroke(); }
   fruitsW.forEach(function (f) { if (f.hidden) return; var c = cssHex(FRUITS[f.id].col); mg.fillStyle = c; mg.strokeStyle = '#fff'; mg.lineWidth = 1; mg.beginPath(); mg.arc(mapX(f.x), mapY(f.z), 3, 0, 6.283); mg.fill(); mg.stroke(); });
+  if (ghost && ghost.active) { mg.fillStyle = '#7dffb0'; mg.beginPath(); mg.arc(mapX(ghost.x), mapY(ghost.z), 4, 0, 6.283); mg.fill(); }
   enemies.forEach(function (e) { if ((e.boss || e.king) && !e.dead) { mg.fillStyle = e.king ? '#2fd6ff' : '#ff2a2a'; mg.fillRect(mapX(e.x) - 3, mapY(e.z) - 3, 6, 6); } });
   mg.fillStyle = '#fff'; mg.fillRect(mapX(NPC.x) - 2, mapY(NPC.z) - 2, 4, 4);
   mg.save(); mg.translate(mapX(boat.x), mapY(boat.z)); mg.rotate(-boat.h + Math.PI); mg.fillStyle = '#c23a2a'; mg.beginPath(); mg.moveTo(0, 5); mg.lineTo(3, -4); mg.lineTo(-3, -4); mg.fill(); mg.restore();
@@ -4802,7 +4897,7 @@ $('winBtn').addEventListener('click', function () { $('win').hidden = true; setO
 function updBeastArrow() {
   var f = sharkE && !sharkE.dead ? sharkE : null;
   var el = $('bArrow');
-  if (!f || P.dead || state !== 'play') { if (!el.hidden) el.hidden = true; return; }
+  if (!f || P.dead || state !== 'play' || beastArrowT <= 0) { if (!el.hidden) el.hidden = true; return; }
   if (el.hidden) el.hidden = false;
   var dx = f.x - P.x, dz = f.z - P.z, d = Math.hypot(dx, dz), fw = camFwd();
   var ang = Math.atan2(dx * Math.cos(yaw) - dz * Math.sin(yaw), dx * fw.x + dz * fw.z);
@@ -5085,7 +5180,7 @@ function updateGame(dt) {
   /* frutas: flutuar e nascer aleatoriamente */
   for (i = 0; i < fruitsW.length; i++) { var f = fruitsW[i]; f.t += dt; if (f.hidden) continue; f.mesh.position.y = f.y + Math.sin(f.t * 2) * 0.2; f.mesh.rotation.y += dt * 1.5; if (f.mesh.userData.anim) f.mesh.userData.anim(f.t); if (Math.random() < dt * 6) pf(PSA, f.x + (Math.random() - 0.5), f.y - 0.4, f.z + (Math.random() - 0.5), 0, 1.5, 0, 1, 0.35, 0.05, FRUITS[f.id].col, 0.8, 0, 0); }
   for (i = 0; i < coinsW.length; i++) { var c = coinsW[i]; c.t += dt; c.mesh.rotation.y += dt * 3; c.mesh.position.y = c.y + Math.sin(c.t * 3) * 0.15; }
-  fruitTimer -= dt; beastTimer -= dt; if (beastTimer <= 0) { beastTimer = 3600; spawnBeastFruit(true); }
+  fruitTimer -= dt; beastTimer -= dt; beastArrowT = Math.max(0, beastArrowT - dt); if (beastTimer <= 0) { beastTimer = 7200; spawnBeastFruit(true); }
   if (fruitTimer <= 0) { fruitTimer = 1200; if (fruitsW.length < 10) { var I = spawnFruitRandom(P); toast('Uma fruta se escondeu em ' + I.n + '... procure bem!', 2800); } }
   /* mercador */
   npcMark.position.set(NPC.x, plY + 3.7 + Math.sin(T * 2.5) * 0.15, NPC.z);
@@ -5325,6 +5420,126 @@ function makeNavyShip(big) {
   G.userData = { body: body, crew: crew, cap: cap, S: S, L: L, Wd: Wd, flags: flags };
   return G;
 }
+/* ===== Navio Fantasma: aparece no mar de tempos em tempos ===== */
+var ghost = null;
+function skullTex(tattered) {
+  var cv = document.createElement('canvas'); cv.width = cv.height = 256; var g = cv.getContext('2d'), i;
+  g.fillStyle = '#0b0b0f'; g.fillRect(0, 0, 256, 256);
+  if (!tattered) {
+    g.strokeStyle = '#e8e4d0'; g.lineWidth = 14; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(60, 170); g.lineTo(196, 226); g.moveTo(196, 170); g.lineTo(60, 226); g.stroke();
+    g.fillStyle = '#e8e4d0'; g.beginPath(); g.arc(128, 100, 52, 0, 6.283); g.fill(); g.fillRect(94, 120, 68, 46);
+    g.fillStyle = '#0b0b0f'; g.beginPath(); g.arc(106, 100, 15, 0, 6.283); g.arc(150, 100, 15, 0, 6.283); g.fill();
+    g.beginPath(); g.moveTo(128, 116); g.lineTo(118, 138); g.lineTo(138, 138); g.fill();
+    for (i = 0; i < 4; i++) g.fillRect(102 + i * 16, 148, 3, 18);
+  }
+  g.globalCompositeOperation = 'destination-out';
+  for (i = 0; i < (tattered ? 26 : 16); i++) { var x = (i * 71) % 256, y = (i * 113) % 256, r = 6 + (i % 6) * 6; g.beginPath(); g.moveTo(x, y); for (var k = 0; k < 7; k++) g.lineTo(x + Math.cos(k * 0.9 + i) * r * (0.6 + (k % 3) * 0.4), y + Math.sin(k * 0.9 + i) * r * (0.6 + (k % 2) * 0.5)); g.fill(); }
+  g.fillRect(0, 238, 256, 18); for (i = 0; i < 9; i++) g.fillRect(i * 30 + 5, 218, 10, 26);
+  var t = new THREE.CanvasTexture(cv); return t;
+}
+function makeGhostShip() {
+  var G = makeNavyShip(true), U = G.userData, S = U.S, L = U.L, Wd = U.Wd, deckY = 2.6 * S - 0.1, mats = [], i;
+  var skullSail = skullTex(false), skullFlag = skullTex(false), tatter = skullTex(true);
+  G.traverse(function (o) {
+    if (!o.isMesh || o.isSprite || !o.material || Array.isArray(o.material)) return;
+    var m = o.material, nm;
+    if (m.isMeshBasicMaterial) { if (m.blending !== THREE.AdditiveBlending) { m.color.setHex(0x40ff90); } return; }
+    if (o.geometry && o.geometry.type === 'PlaneGeometry') {
+      nm = new THREE.MeshStandardMaterial({ map: m.map ? skullSail : tatter, color: 0x9aa59f, side: THREE.DoubleSide, roughness: 1, alphaTest: 0.45, emissive: 0x0a2a20, emissiveIntensity: 0.45 });
+      nm.userData.keep = true; o.material = nm; mats.push({ m: nm, base: 1, alpha: true }); return;
+    }
+    var c = m.color ? m.color.clone() : new THREE.Color(0x887766); c.lerp(new THREE.Color(0x8fa89c), 0.55).multiplyScalar(0.8);
+    nm = new THREE.MeshStandardMaterial({ map: m.map || null, color: c, roughness: 0.95, emissive: 0x0d4a3a, emissiveIntensity: 0.42, transparent: true, opacity: 0.8, side: m.side });
+    nm.userData.keep = true; o.material = nm; mats.push({ m: nm, base: 0.8 });
+  });
+  G.traverse(function (o) { if (o.isLine && o.material) o.material.color.setHex(0x1a1814); });
+  /* bandeiras negras de caveira no topo de cada mastro e uma grande na popa */
+  var masts = [[-5, 1], [1.5, 1.15], [8, 0.9]];
+  masts.forEach(function (m, mi) {
+    var mz = m[0] * S * 0.9, top = deckY + 15 * S * m[1], fg = new THREE.PlaneGeometry(3.2 * S, 2.1 * S, 10, 4);
+    var fl = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ map: skullFlag, color: 0xffffff, side: THREE.DoubleSide, roughness: 0.9, alphaTest: 0.4, emissive: 0x103a2c, emissiveIntensity: 0.3 })); fl.material.userData.keep = true;
+    fl.rotation.y = Math.PI / 2; fl.position.set(0, top + 1.1 * S, mz - 1.6 * S); fl.userData.noOutline = true; G.userData.body.add(fl);
+    U.flags.push({ m: fl, w: 3.2 * S, base: Array.prototype.slice.call(fg.attributes.position.array) });
+  });
+  var bg = new THREE.PlaneGeometry(4.4 * S, 2.8 * S, 12, 4), bf = new THREE.Mesh(bg, new THREE.MeshStandardMaterial({ map: skullFlag, color: 0xffffff, side: THREE.DoubleSide, roughness: 0.9, alphaTest: 0.4, emissive: 0x103a2c, emissiveIntensity: 0.3 })); bf.material.userData.keep = true;
+  bf.rotation.y = Math.PI / 2; bf.position.set(0, deckY + 5.6 * S, -L * 0.5 - 1.8 * S); bf.userData.noOutline = true; U.body.add(bf);
+  U.flags.push({ m: bf, w: 4.4 * S, base: Array.prototype.slice.call(bg.attributes.position.array) });
+  var mm = mkBox(U.body, 0.12, 5 * S, 0.12, 0x2a2018, 0, deckY + 3.4 * S, -L * 0.5 + 0.2, 0.9); mm.userData.noOutline = true;
+  /* caveira de proa, cracas e algas no casco */
+  var skull = new THREE.Mesh(new THREE.SphereGeometry(0.55 * S, 12, 10), new THREE.MeshStandardMaterial({ color: 0xe9e6d2, roughness: 0.7, emissive: 0x2a5a48, emissiveIntensity: 0.5 })); skull.material.userData.keep = true; skull.scale.set(0.9, 1, 1.1); skull.position.set(0, deckY + 0.9 * S, 0.5 * L + 0.1 * S); U.body.add(skull);
+  for (i = 0; i < 2; i++) { var ey = glowSprite(0x40ff90, 0.7 * S, 1); ey.position.set((i ? 1 : -1) * 0.2 * S, deckY + 1.0 * S, 0.5 * L + 0.55 * S); U.body.add(ey); }
+  for (i = 0; i < 34; i++) { var sd = i % 2 ? 1 : -1, zz = -L * 0.42 + (i * 0.618 % 1) * L * 0.6, cn = new THREE.Mesh(new THREE.ConeGeometry(0.12 * S, 0.5 * S, 5), stdMat(i % 3 ? 0x2a4a38 : 0x4a4a42, 0.95)); cn.position.set(sd * (Wd * 0.5 + 0.02), 0.4 * S - (i % 5) * 0.28 * S, zz); cn.rotation.z = -sd * 1.45; cn.userData.noOutline = true; U.body.add(cn); }
+  for (i = 0; i < 6; i++) { var sd2 = i % 2 ? 1 : -1; ropeLine(U.body, sd2 * Wd * 0.46, deckY + 0.9 * S, -L * 0.3 + i * 1.3 * S, sd2 * Wd * 0.5, 0.2, -L * 0.3 + i * 1.3 * S + 0.6 * S); }
+  /* lanternas verdes e névoa */
+  [[0, deckY + 3.4 * S, -L * 0.5 + 0.6 * S], [0, deckY + 2.0 * S, L * 0.42], [Wd * 0.4, deckY + 5 * S, 1.5 * S * 0.9]].forEach(function (p) { var lg = glowSprite(0x40ff90, 5.5 * S * 0.5, 0.8); lg.position.set(p[0], p[1], p[2]); U.body.add(lg); });
+  var mist = [];
+  for (i = 0; i < 10; i++) { var ms = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: 0x7affc8, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.14, fog: false })); ms.scale.setScalar((16 + (i % 4) * 7) * (S / 2)); ms.position.set(((i * 37) % 11 - 5) * 0.9 * S * 0.6, (0.6 + (i % 3)) * S * 0.6, ((i * 53) % 21 - 10) * L * 0.04); G.add(ms); mist.push(ms); }
+  var gl = new THREE.PointLight(0x40ff90, 2.2, 90, 2); gl.position.set(0, deckY + 4 * S, 0); G.add(gl);
+  U.ghostMats = mats; U.mist = mist; U.gLight = gl; G.visible = false;
+  return G;
+}
+function buildGhost() {
+  var sh = makeGhostShip(); scene.add(sh);
+  var nv = { g: sh, I: ISL[0], rad: 1, spd: 9, a: 0, dir: 1, big: true, cd: 4, hp: 1, x: 0, z: -3000, ghost: true, active: false, timer: 40 + Math.random() * 25, fade: 0, gvx: 0, gvz: 1, traveled: 0, len: 700, moanT: 0, hd: 0 };
+  navy.push(nv); ghost = nv;
+  sh.userData.crew.forEach(function (c) { c.g.visible = false; }); sh.userData.cap.g.visible = false;
+  var U = sh.userData, mi;
+  for (mi = 0; mi < 6; mi++) { var sd3 = mi % 2 ? 1 : -1; spawnMarine(nv, sd3 * U.Wd * 0.3, -U.L * 0.2 + Math.floor(mi / 2) * (U.L * 0.5 / 3), false); }
+  spawnMarine(nv, 0, -U.L * 0.4 + 2.5 * U.S + 2 * U.S, true);
+}
+function ghostWail(v) {
+  if (!AC || !soundOn || v <= 0.01) return;
+  try {
+    var t = AC.currentTime, d = 3.6, lp = AC.createBiquadFilter(), g = AC.createGain(), o1 = AC.createOscillator(), o2 = AC.createOscillator(), o3 = AC.createOscillator(), lfo = AC.createOscillator(), lg = AC.createGain();
+    lp.type = 'lowpass'; lp.frequency.value = 1100;
+    o1.type = 'sawtooth'; o1.frequency.setValueAtTime(96, t); o1.frequency.exponentialRampToValueAtTime(58, t + d);
+    o2.type = 'sine'; o2.frequency.setValueAtTime(420, t); o2.frequency.exponentialRampToValueAtTime(205, t + d);
+    o3.type = 'triangle'; o3.frequency.setValueAtTime(428, t); o3.frequency.exponentialRampToValueAtTime(212, t + d);
+    lfo.frequency.value = 5.2; lg.gain.value = 14; lfo.connect(lg); lg.connect(o2.frequency); lg.connect(o3.frequency);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.11 * v, t + 0.9); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o1.connect(lp); o2.connect(lp); o3.connect(lp); lp.connect(g); g.connect(AC.destination);
+    o1.start(t); o2.start(t); o3.start(t); lfo.start(t); o1.stop(t + d); o2.stop(t + d); o3.stop(t + d); lfo.stop(t + d);
+    /* sussurros: ruído filtrado com tremolo */
+    var nb = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), dta = nb.getChannelData(0), q; for (q = 0; q < dta.length; q++) dta[q] = (Math.random() * 2 - 1);
+    var ns = AC.createBufferSource(), bp = AC.createBiquadFilter(), ng = AC.createGain(), tl = AC.createOscillator(), tg = AC.createGain();
+    ns.buffer = nb; bp.type = 'bandpass'; bp.frequency.value = 1700; bp.Q.value = 6; tl.frequency.value = 7; tg.gain.value = 0.03 * v; tl.connect(tg); tg.connect(ng.gain); ng.gain.value = 0.03 * v;
+    ns.connect(bp); bp.connect(ng); ng.connect(AC.destination); ns.start(t + 0.3); ns.stop(t + 2.3); tl.start(t + 0.3); tl.stop(t + 2.3);
+    beep(55, 3, 'sine', 0.06 * v, -10);
+  } catch (e) {}
+}
+function updGhost(n, dt) {
+  var U = n.g.userData, i;
+  if (!n.active) {
+    n.g.visible = false; n.timer -= dt;
+    if (n.timer > 0 || state !== 'play') return false;
+    /* procura uma rota livre de terra que passe perto do jogador */
+    var tries, ok = false;
+    for (tries = 0; tries < 60 && !ok; tries++) {
+      var th = Math.random() * 6.283, sx = P.x + Math.cos(th) * 300, sz = P.z + Math.sin(th) * 300, off = (Math.random() - 0.5) * 140, tx = P.x - Math.sin(th) * off, tz = P.z + Math.cos(th) * off, dx = tx - sx, dz = tz - sz, dl = Math.hypot(dx, dz);
+      dx /= dl; dz /= dl; ok = true;
+      for (i = 0; i <= 60; i++) { var px = sx + dx * i * 12, pz2 = sz + dz * i * 12; if (!seaOK(px, pz2) || terrainH(px + dx * 14, pz2 + dz * 14) > -3.5 || terrainH(px + dz * 18, pz2 - dx * 18) > -3 || terrainH(px - dz * 18, pz2 + dx * 18) > -3) { ok = false; break; } }
+      if (ok) { n.x = sx; n.z = sz; n.gvx = dx * n.spd; n.gvz = dz * n.spd; n.traveled = 0; }
+    }
+    if (!ok) { n.timer = 25; return false; }
+    n.active = true; n.fade = 0; n.moanT = 0; n.g.visible = true; n.hd = Math.atan2(n.gvx, n.gvz);
+    enemies.forEach(function (e) { if (e.ship === n) reviveMarine(e); });
+    toast('Um navio fantasma surgiu na névoa...', 4200); ghostWail(1);
+    return true;
+  }
+  n.x += n.gvx * dt; n.z += n.gvz * dt; n.traveled += n.spd * dt;
+  var fadeIn = Math.min(1, n.traveled / 60), fadeOut = Math.min(1, Math.max(0, (n.len - n.traveled) / 80)); n.fade = Math.min(fadeIn, fadeOut);
+  U.ghostMats.forEach(function (o) { o.m.opacity = o.alpha ? 1 : o.base * (0.55 + 0.45 * n.fade) * (0.92 + 0.08 * Math.sin(T * 2.3)); if (o.alpha) o.m.alphaTest = 0.45 + (1 - n.fade) * 0.45; });
+  U.mist.forEach(function (m, k) { m.material.opacity = (0.1 + 0.05 * Math.sin(T * 0.9 + k)) * n.fade; m.position.y += Math.sin(T * 0.7 + k) * 0.004; });
+  U.gLight.intensity = (2.0 + Math.sin(T * 6) * 0.5) * n.fade;
+  var dp = Math.hypot(P.x - n.x, P.z - n.z); n.moanT -= dt;
+  if (n.moanT <= 0) { n.moanT = 7 + Math.random() * 3; if (dp < 320) ghostWail(Math.max(0.25, 1 - dp / 320)); }
+  if (n.traveled >= n.len) {
+    n.active = false; n.g.visible = false; n.timer = 150 + Math.random() * 150; if (P.onShip === n) P.onShip = null;
+    return false;
+  }
+  return true;
+}
 function buildNavy() {
   var spec = [
     { isl: 'inicio', big: true, rad: 150, spd: 5.5, a0: 1.2, dir: 1 },
@@ -5367,14 +5582,19 @@ function spawnMarine(n, lx, lz, cap) {
     { skin: 0xe0b890, shirt: 0xf4f1e6, jacket: 0xf2f2f8, pants: 0xf4f1e6, boots: 0x111111, sash: 0xe0b040, hat: 'tricorn', hatCol: 0xf6f2e0, coat: 0xf2f2f8, hairCol: 0x9a9a9a, scale: 1.7 } :
     ofc ? { skin: skins[mk % 6], shirt: 0xf4f1e6, jacket: 0xf2f2f8, pants: 0xf4f1e6, boots: 0x111111, sash: 0xe0b040, hat: 'tricorn', hatCol: 0x16264c, hairCol: hairs[mk % 5], scale: 1.04 } :
     { skin: skins[mk % 6], shirt: mk % 3 === 0 ? 0xdde6f4 : 0xf4f1e6, jacket: mk % 2 ? 0x1c2f5e : 0x24407a, pants: mk % 3 === 1 ? 0x2b2f3a : 0xe8e6dc, boots: 0x111111, sash: mk % 2 ? 0xe0b040 : 0xc8d0d8, hat: mk % 5 === 2 ? 'bandana' : 'tricorn', hatCol: mk % 5 === 2 ? 0x1c2f5e : 0x16264c, hairCol: hairs[mk % 5], scale: 0.96 + (mk % 4) * 0.025 };
-  var ch = makeHuman(ho), sw = makeSword({ col: 0xc8d0d8, len: cap ? 1.7 : 1.2, wid: 0.2, curve: 0.2 }); ch.hand.add(sw);
+  if (n.ghost) ho = cap ?
+    { skin: 0xe9e6d2, shirt: 0x1a1a22, jacket: 0x10201c, pants: 0x1a1a22, boots: 0x0c0c10, sash: 0x40ff90, hat: 'tricorn', hatCol: 0x0c0c10, coat: 0x10201c, hairCol: 0xe9e6d2, eye: 0x40ff90, scale: 1.85 } :
+    { skin: 0xe9e6d2, shirt: 0x2a2a30, jacket: mk % 2 ? 0x1d2624 : 0x2a1f1a, pants: 0x25252b, boots: 0x15151a, sash: 0x6a8a7a, hat: mk % 3 === 0 ? 'bandana' : 'tricorn', hatCol: 0x0c0c10, hairCol: 0xcfcbb6, eye: 0x40ff90, scale: 0.98 + (mk % 3) * 0.03 };
+  var ch = makeHuman(ho), sw = makeSword({ col: n.ghost ? 0x8affc0 : 0xc8d0d8, len: cap ? 1.7 : 1.2, wid: 0.2, curve: 0.2, glow: !!n.ghost }); ch.hand.add(sw);
+  if (n.ghost) { var gl0 = glowSprite(0x40ff90, cap ? 3.4 : 2.0, 0.55); gl0.position.set(0, 1.2 * (cap ? 1.7 : 1), 0.2); ch.g.add(gl0); }
   ch.g.visible = false; scene.add(ch.g);
   var bar = makeBar(cap ? 2.8 : 1.4); bar.position.y = cap ? 4.4 : 2.75; bar.visible = false; ch.g.add(bar); bar.scale.setScalar(cap ? 1 / 1.7 : 1);
   var e = { x: n.x, y: 0, z: n.z, hx: n.x, hz: n.z, I: I, tier: tier, boss: false, id: 'marinha' + enemies.length,
     maxHp: cap ? 520 : 70 + tier * 18, dmg: cap ? 26 : 9 + tier * 3, reach: cap ? 3.4 : 2.4, spd: cap ? 4.6 : 5, r: cap ? 0.9 : 0.45,
     ch: ch, bar: bar, state: 'idle', st: 0, face: 0, wander: 0, wx: 0, wz: 0, freeze: 0, stun: 0, slow: 0, burn: 0, flash: 0, atk: 0, dead: false, deathT: 0, respawn: 0, kx: 0, kz: 0, phase: Math.random() * 6,
     ship: n, cap: !!cap, lx: lx, lz: lz, hlx: lx, hlz: lz, ly: deckY + (cap ? 0.1 : 0.1) };
-  if (cap) e.name = 'Capitão da Armada';
+  if (cap) e.name = n.ghost ? 'Capitão Fantasma' : 'Capitão da Armada';
+  if (n.ghost) e.skel = true;
   e.lvl = cap ? 30 + tier * 4 : 4 + tier * 3 + rndI(4); e.hp = e.maxHp; enemies.push(e); return e;
 }
 function reviveMarine(e) {
@@ -5383,6 +5603,7 @@ function reviveMarine(e) {
 }
 function updMarine(e, dt) {
   var n = e.ship, ch = e.ch, U = n.g.userData, hd = n.g.rotation.y, cs = Math.cos(hd), sn = Math.sin(hd), S = U.S;
+  if (n.ghost && !n.active) { ch.g.visible = false; return; }
   function wpos() { e.x = n.x + e.lx * cs + e.lz * sn; e.z = n.z - e.lx * sn + e.lz * cs; e.y = n.g.position.y + e.ly; e.hx = e.x; e.hz = e.z; }
   wpos();
   var dxp = P.x - e.x, dzp = P.z - e.z, dp = Math.hypot(dxp, dzp);
@@ -5429,6 +5650,7 @@ function updMarine(e, dt) {
   ch.armR.rotation.x = e.state === 'wind' ? -2.5 : (e.state === 'recover' ? 0.5 : sw * 0.6);
   var gl = 0, gc = 0;
   if (e.flash > 0) { gl = 0.9; gc = 0xffffff; } else if (e.freeze > 0) { gl = 0.7; gc = 0x66ccff; } else if (e.burn > 0) { gl = 0.5 + Math.sin(T * 30) * 0.2; gc = 0xff5500; } else if (e.state === 'wind') { gl = 0.55; gc = 0xff2020; } else if (e.stun > 0) { gl = 0.4; gc = 0xffe45a; }
+  if (e.skel && gl === 0) { gc = 0x40ff90; gl = 0.22 + Math.sin(T * 4 + e.phase) * 0.1; }
   glowChar(ch, gc, gl);
   if (e.bar.visible) e.bar.quaternion.copy(camera.quaternion);
 }
@@ -5436,7 +5658,8 @@ function shipLocal(n, x, z) { var hd = n.g.rotation.y, cs = Math.cos(hd), sn = M
 function nearNavyShip() {
   if (P.boat || P.onShip) return null;
   for (var i = 0; i < navy.length; i++) {
-    var n = navy[i], U = n.g.userData, q = shipLocal(n, P.x, P.z), top = n.g.position.y + 2.6 * U.S - 0.1;
+    var n = navy[i]; if (n.ghost && !n.active) continue;
+    var U = n.g.userData, q = shipLocal(n, P.x, P.z), top = n.g.position.y + 2.6 * U.S - 0.1;
     if (Math.abs(q.lx) < U.Wd * 0.5 + 6 && Math.abs(q.lz + U.L * 0.15) < U.L * 0.38 + 6 && P.y < top - 0.5) return n;
   }
   return null;
@@ -5466,9 +5689,9 @@ function updNavy(dt) {
   navyDecks.length = 0;
   navy.forEach(function (n) {
     var ox = n.x, oz = n.z, oh = n.hd === undefined ? n.g.rotation.y : n.hd;
-    n.a += n.dir * n.spd / n.rad * dt;
-    var x = n.I.cx + Math.cos(n.a) * n.rad, z = n.I.cz + Math.sin(n.a) * n.rad;
-    var vx = -Math.sin(n.a) * n.dir, vz = Math.cos(n.a) * n.dir, hd = Math.atan2(vx, vz);
+    if (n.ghost) { if (!updGhost(n, dt)) return; } else n.a += n.dir * n.spd / n.rad * dt;
+    var x = n.ghost ? n.x : n.I.cx + Math.cos(n.a) * n.rad, z = n.ghost ? n.z : n.I.cz + Math.sin(n.a) * n.rad;
+    var vx = n.ghost ? n.gvx : -Math.sin(n.a) * n.dir, vz = n.ghost ? n.gvz : Math.cos(n.a) * n.dir, hd = Math.atan2(vx, vz);
     n.x = x; n.z = z;
     var by = wave(x, z, T), fy = wave(x + vx * 9, z + vz * 9, T), by2 = wave(x - vx * 9, z - vz * 9, T);
     n.g.position.set(x, (by + fy + by2) / 3 + 0.2, z); n.g.rotation.y = hd; n.hd = hd;
@@ -5508,6 +5731,7 @@ function updNavy(dt) {
   }
 }
 buildNavy();
+buildGhost();
 var fireV = new THREE.Vector3();
 function updFireFists(dt) {
   var on = save.act === 'chama' && state === 'play' && !P.dead && !P.boat && pch.body.visible;
@@ -5562,7 +5786,8 @@ function frameBody(now) {
   skyDome.position.copy(camera.position);
   updSea();
   foamMats.forEach(function (m, i) { m.opacity = 0.75 + 0.25 * Math.sin(T * 1.4 + i); });
-  lavaLight.intensity = 2.2 + Math.sin(T * 7) * 0.25 + Math.sin(T * 13.3) * 0.15;
+  lavaLight.intensity = 2.8 + Math.sin(T * 7) * 0.3 + Math.sin(T * 13.3) * 0.2;
+  updLava(dt);
   if (state === 'play' && !ui.open) {
     perf.t += dt; perf.n++;
     if (perf.t > 5) {
@@ -5634,7 +5859,7 @@ requestAnimationFrame(frame);
       r.h.g.visible = true;
     }
     for (var k in remotes) if (!seen[k]) delRemote(k);
-    hud.textContent = '🌐 ' + online + (online === 1 ? ' jogador' : ' jogadores') + ' online · v11';
+    hud.textContent = '🌐 ' + online + (online === 1 ? ' jogador' : ' jogadores') + ' online · v14';
   }
   function connect() {
     if (!alive) return;
