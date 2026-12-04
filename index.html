@@ -384,6 +384,7 @@ var FRUITS = {
   lobo:   { n: 'Fruta do Lobo',   rar: 'r', col: 0x8c93a0, pw: 'Garras Lunares',      cd: 4,  d: 'Investida com garras em arco. F: vira lobo, rápido e ágil.' },
   tigre:  { n: 'Fruta do Tigre',  rar: 'e', col: 0xe8892a, pw: 'Salto Predador',      cd: 6,  d: 'Salta sobre o alvo e esmaga. F: vira tigre, veloz e feroz.' },
   urso:   { n: 'Fruta do Urso',   rar: 'e', col: 0x7a4a2c, pw: 'Impacto Colossal',    cd: 8,  d: 'Pancada no chão que atordoa em área. F: vira urso gigante.' },
+  prisma: { n: 'Fruta do Prisma', rar: 'l', col: 0xfff2a0, pw: 'Feixe Prismático', cd: 5, d: 'Dispara um feixe de luz que atravessa os inimigos e salta você para frente. E: Modo Luz, você corre quase na velocidade da luz.' },
   aguia:  { n: 'Fruta da Águia',  rar: 'l', col: 0xd8b36a, pw: 'Mergulho do Falcão',  cd: 6,  d: 'Mergulho cortante em linha. F: vira águia e voa (segure Espaço).' }
 };
 var FRUIT_IDS = Object.keys(FRUITS);
@@ -497,6 +498,21 @@ function inLava(x, z) {
 var obstacles = [];
 /* telhados sólidos: pirâmides (quadradas), cones (round) e cúpulas (dome). Superfície sobe do beiral até a ponta */
 var ROOFS = [];
+var navyDecks = [];
+function navyRectHit(x, z, y, r, standOnly) {
+  var best = null;
+  for (var i = 0; i < navyDecks.length; i++) {
+    var D = navyDecks[i], dx = x - D.x, dz = z - D.z, lx = dx * D.c - dz * D.s, lz = dx * D.s + dz * D.c;
+    for (var k = 0; k < D.rects.length; k++) {
+      var R = D.rects[k], rr = standOnly ? 0 : r;
+      if (Math.abs(lx) < R.hw + rr && Math.abs(lz - R.oz) < R.hl + rr) {
+        if (standOnly) { if (y >= R.top - 0.6 && (best === null || R.top > best)) best = R.top; }
+        else if (y < R.top - 0.6) return true;
+      }
+    }
+  }
+  return standOnly ? best : false;
+}
 function addRoof(x, z, hx, hz, y0, y1, kind) { ROOFS.push({ x: x, z: z, hx: hx, hz: hz, y0: y0, y1: y1, kind: kind || 'pyr' }); }
 function roofY(R, x, z, pad) {
   var dx = x - R.x, dz = z - R.z, hx = R.hx + pad, hz = R.hz + pad;
@@ -519,6 +535,7 @@ function blockedAt(x, z, y, r, swim) {
     var R = ROOFS[q]; if (Math.abs(x - R.x) > R.hx + r + 0.1 || Math.abs(z - R.z) > R.hz + r + 0.1) continue;
     var ry = roofY(R, x, z, r); if (ry !== null && y >= R.y0 - 0.6 && y < ry - 0.6) return true; /* não entra dentro do telhado */
   }
+  if (navyDecks.length && navyRectHit(x, z, y, r, false)) return true;
   return false;
 }
 /* superfície em cima de objetos (pedras, casas, caixotes...): quem pula alto o bastante pode pousar neles */
@@ -541,6 +558,7 @@ function standTop(x, z, y, gh) {
     var R = ROOFS[q]; if (Math.abs(x - R.x) > R.hx || Math.abs(z - R.z) > R.hz) continue;
     var ry = roofY(R, x, z, 0); if (ry !== null && y >= ry - 0.6 && ry > gh) gh = ry;
   }
+  if (navyDecks.length) { var nt = navyRectHit(x, z, y, 0, true); if (nt !== null && nt > gh) gh = nt; }
   return gh;
 }
 function moveXZ(e, dx, dz, r, swim) {
@@ -1085,15 +1103,69 @@ function landPts(I, n, minH, maxH) {
   }
   return pts;
 }
+var grassU = { value: 0 };
+function makeClumpGeo(nb, H) {
+  var pos = [], col = [], idx = [], v = 0, b, k;
+  for (b = 0; b < nb; b++) {
+    var a = b / nb * 6.283 + (b % 2) * 0.5, ox = Math.cos(a) * 0.11 * (0.4 + (b % 3) * 0.35), oz = Math.sin(a) * 0.11 * (0.4 + (b % 3) * 0.35);
+    var h = H * (0.65 + ((b * 37) % 10) / 10 * 0.6), w = 0.075 + ((b * 13) % 5) * 0.01, lean = 0.18 + ((b * 29) % 7) * 0.05;
+    var dx = Math.cos(a), dz = Math.sin(a), cx = -dz, cz = dx;
+    var rows = [[0, 1], [0.55, 0.72], [1, 0]];
+    for (k = 0; k < rows.length; k++) {
+      var t = rows[k][0], ww = w * rows[k][1], bend = lean * t * t * h;
+      var px = ox + dx * bend, pz = oz + dz * bend, py = t * h * (1 - 0.12 * t);
+      var shade = 0.42 + t * 0.62;
+      if (k < 2) { pos.push(px - cx * ww, py, pz - cz * ww, px + cx * ww, py, pz + cz * ww); col.push(shade, shade, shade, shade, shade, shade); }
+      else { pos.push(px, py, pz); col.push(1.05, 1.05, 1.0); }
+    }
+    idx.push(v, v + 1, v + 2, v + 1, v + 3, v + 2, v + 2, v + 3, v + 4); v += 5;
+  }
+  var g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+function grassMat() {
+  var m = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide });
+  m.onBeforeCompile = function (sh) {
+    sh.uniforms.uTime = grassU;
+    sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n float gw = sin(uTime * 1.9 + instanceMatrix[3].x * 0.22 + instanceMatrix[3].z * 0.17) * 0.5 + sin(uTime * 3.1 + instanceMatrix[3].z * 0.4) * 0.2;\n transformed.x += gw * 0.16 * position.y * position.y;\n transformed.z += gw * 0.08 * position.y * position.y;\n#endif');
+  };
+  m.customProgramCacheKey = function () { return 'grassWind'; };
+  return m;
+}
 function buildGrass() {
-  var blade = new THREE.ConeGeometry(0.11, 0.9, 3); blade.translate(0, 0.45, 0);
   var fl = new THREE.SphereGeometry(0.13, 6, 5); fl.translate(0, 0.55, 0);
-  [ISL[0], ISL[1]].forEach(function (I) {
-    var base = landPts(I, I.id === 'selva' ? 3600 : 2600, 0.9, I.H * 0.62), pts = [];
-    base.forEach(function (p) {
-      for (var k = 0; k < 3; k++) pts.push({ x: p.x + (rnd() - 0.5) * 0.7, y: p.y, z: p.z + (rnd() - 0.5) * 0.7, s: p.s * (0.7 + rnd() * 0.5), r: rnd() * 6.28 });
+  var geoA = makeClumpGeo(5, 1.0), geoB = makeClumpGeo(4, 0.6), gmat = grassMat();
+  var cfg = {
+    inicio: { n: 3200, c: [0x5fbf45, 0x7ad04f, 0x4aa63c], lo: 0.9 },
+    selva: { n: 4200, c: [0x2f9a44, 0x3fae4c, 0x258a3c], lo: 0.9 },
+    amazonas: { n: 3200, c: [0x3aa845, 0x58bd48, 0x2b9440], lo: 0.9 },
+    beast: { n: 450, c: [0x6ab84a, 0x88c455], lo: 0.9 },
+    deserto: { n: 450, c: [0xb8a64a, 0xcdb85a, 0x9c8f3e], lo: 0.9 }
+  };
+  ISL.forEach(function (I) {
+    var cf = cfg[I.id]; if (!cf) return;
+    var pts = landPts(I, cf.n, cf.lo, I.H * 0.62), dummy = new THREE.Object3D(), cc = new THREE.Color();
+    [geoA, geoB].forEach(function (geo, gi) {
+      var list = pts.filter(function (p, i) { return (i % 3 === 0) === (gi === 1); });
+      if (!list.length) return;
+      var im = new THREE.InstancedMesh(geo, gmat, list.length);
+      list.forEach(function (p, i) {
+        var sc = p.s * (gi ? 1.0 : 1.15);
+        dummy.position.set(p.x, p.y, p.z); dummy.rotation.set(0, p.r, 0); dummy.scale.set(sc, sc * (0.8 + hash(p.z, p.x) * 0.6), sc); dummy.updateMatrix();
+        im.setMatrixAt(i, dummy.matrix);
+        cc.setHex(cf.c[i % cf.c.length]).multiplyScalar(0.8 + hash(p.x, p.z) * 0.4);
+        im.setColorAt(i, cc);
+      });
+      im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false;
+      im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
+      scene.add(im);
     });
-    scatter([{ geo: blade, col: I.id === 'selva' ? 0x2f9a44 : 0x6ccb52, noShadow: true }], pts);
+  });
+  [ISL[0], ISL[1], ISL[7]].forEach(function (I) {
+    if (!I) return;
     [0xff5c7a, 0xffd23f, 0xffffff, 0xb06cff].forEach(function (c) { scatter([{ geo: fl, col: c, noShadow: true }], landPts(I, 90, 0.9, I.H * 0.55)); });
   });
 }
@@ -1130,6 +1202,7 @@ sea2.rotation.x = -Math.PI / 2; sea2.renderOrder = 1; sea2.frustumCulled = false
 var T = 0;
 function wave(x, z, t) { return Math.sin(x * 0.045 + t * 0.9) * 0.36 + Math.sin(z * 0.06 - t * 1.1) * 0.32 + Math.sin((x + z) * 0.11 + t * 1.7) * 0.18 + Math.sin((x - z) * 0.085 - t * 1.4) * 0.12; }
 function updSea() {
+  grassU.value = T;
   var cx = Math.round(camera.position.x / SEA_STEP) * SEA_STEP, cz = Math.round(camera.position.z / SEA_STEP) * SEA_STEP;
   sea.position.set(cx, 0, cz);
   for (var i = 0; i < seaPos.count; i++) seaPos.setY(i, wave(seaBX[i] + cx, seaBZ[i] + cz, T));
@@ -2436,6 +2509,9 @@ function makeFruit(id) {
     bm = new THREE.MeshStandardMaterial({ map: fruitTexCache[id], color: 0xffffff, roughness: 0.5, emissive: 0x0f6a4e, emissiveIntensity: 0.35 });
   } else if (id === 'fenix') {
     bm = new THREE.MeshStandardMaterial({ map: fruitTexCache[id], color: 0xffffff, roughness: 0.4, emissive: 0x179a52, emissiveIntensity: 0.4 });
+  } else if (id === 'prisma') {
+    bm = new THREE.MeshStandardMaterial({ map: fruitTexCache[id], color: 0xffffff, roughness: 0.15, metalness: 0.3, emissive: 0xffe680, emissiveIntensity: 0.55, envMap: envTex, envMapIntensity: 1.4 });
+    anims.push(function (t) { bm.emissiveIntensity = 0.5 + Math.sin(t * 4) * 0.2; });
   } else if (id === 'borracha' || ZOAN[id]) {
     bm = new THREE.MeshStandardMaterial({ map: fruitTexCache[id], color: 0xffffff, roughness: id === 'borracha' ? 0.3 : 0.7, emissive: F.col, emissiveIntensity: 0.18 });
   } else {
@@ -2532,6 +2608,11 @@ function makeFruit(id) {
     }
     anims.push(function (t) { pw.forEach(function (o) { o.w.rotation.z = o.sd * Math.sin(t * 6) * 0.25; }); ffl.forEach(function (o) { o.m.scale.set(1, 0.85 + Math.sin(t * 10 + o.p) * 0.25, 1); }); });
     g.add(glowSprite(0x4aa8ff, 3.8, 0.55));
+  } else if (id === 'prisma') {
+    var pr = [], rc = [0xff6a6a, 0xffd23f, 0x6aff9a, 0x6ab8ff, 0xc08cff, 0xffffff];
+    for (var pi2 = 0; pi2 < 12; pi2++) { var ps = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: rc[pi2 % rc.length], transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.9 })); ps.scale.setScalar(0.2); g.add(ps); pr.push({ s: ps, p: pi2 }); }
+    anims.push(function (t) { pr.forEach(function (o) { var a = t * 2.2 + o.p * 0.52, r = 0.8 + Math.sin(t * 3 + o.p) * 0.1; o.s.position.set(Math.cos(a) * r, 0.2 + Math.sin(t * 2 + o.p) * 0.45, Math.sin(a) * r); }); });
+    g.add(glowSprite(0xfff2a0, 4.0, 0.6));
   } else if (id === 'borracha' || ZOAN[id]) {
     var orb = [];
     for (var oi = 0; oi < 10; oi++) { var os = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: F.col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.8 })); os.scale.setScalar(0.14); g.add(os); orb.push({ s: os, p: oi }); }
@@ -2850,6 +2931,7 @@ function spawnEnemy(I, boss) {
 }
 function reviveEnemy(e) {
   if (e.sea) { reviveSea(e); return; }
+  if (e.ship) { reviveMarine(e); return; }
   var pos = randomLand(e.I, 1.2, e.I.H * 0.65, e.I.id === 'inicio' ? 26 : 8);
   e.x = e.hx = pos.x; e.z = e.hz = pos.z; e.y = pos.y; e.hp = e.maxHp; e.dead = false; e.state = 'idle'; e.freeze = e.stun = e.slow = e.burn = 0;
   e.ch.g.visible = true; e.ch.g.rotation.set(0, 0, 0); e.ch.body.rotation.set(0, 0, 0); e.bar.visible = false;
@@ -3311,6 +3393,7 @@ function elemTrail(id, x, y, z, n, vx, vz) {
     if (id === 'chama') pf(PSA, x + rx * 0.4, y, z + rz * 0.4, vx * 0.3 + rx, 2 + ry * 2.5, vz * 0.3 + rz, 0.5 + ry * 0.4, 0.9, 0.1, ry < 0.5 ? 0xff7a20 : 0xffc040, 0.85, -1, 0.5);
     else if (id === 'gelo') pf(PSA, x + rx * 0.6, y, z + rz * 0.6, vx * 0.2 + rx * 1.2, ry * 0.8, vz * 0.2 + rz * 1.2, 0.8, 0.35, 0.1, ry < 0.5 ? 0xcff4ff : 0x8fdcff, 0.9, 0.5, 0.3);
     else if (id === 'raio') pf(PSA, x + rx * 0.5, y, z + rz * 0.5, rx * 9, ry * 6 - 1, rz * 9, 0.18, 0.5, 0.1, ry < 0.5 ? 0xfff07a : 0xffffff, 1, 0, 0.5);
+    else if (id === 'prisma') pf(PSA, x + rx * 0.4, y, z + rz * 0.4, rx * 2, ry * 2 + 0.5, rz * 2, 0.45, 0.5, 0.1, [0xfff2a0, 0xffffff, 0xff9a9a, 0x9ad0ff, 0xb8ffc8][Math.floor(Math.random() * 5)], 1, 0, 0.6);
     else if (id === 'areia') pf(PSN, x + rx * 0.5, y, z + rz * 0.5, vx * 0.2 + rx * 3, ry * 1.5, vz * 0.2 + rz * 3, 0.7, 0.5, 0.9, ry < 0.5 ? 0xe4b95a : 0xc99a44, 0.8, 2, 1);
     else if (id === 'fumaca') pf(PSN, x + rx * 0.5, y, z + rz * 0.5, rx * 0.8, 0.8 + ry, rz * 0.8, 1.1, 1.0, 2.6, ry < 0.5 ? 0xb9bfcc : 0x8c93a2, 0.6, -0.3, 0.6);
     else if (id === 'magma') pf(PSA, x + rx * 0.4, y, z + rz * 0.4, rx * 2, 1 + ry * 3, rz * 2, 0.6, 0.6, 0.1, ry < 0.5 ? 0xff4a14 : 0xffb040, 0.9, 5, 0.3);
@@ -3466,6 +3549,7 @@ function dmgEnemy(e, amt, o) {
 }
 function killEnemy(e) {
   if (e.sea) { killSea(e); return; }
+  if (e.ship && e.cap && !e.dead) { var cf = pickFruit(pickRarity(['e', 'l'])); collectFruit(cf, true); save.coins += 400; toast('Capitão da Armada derrotado! Você ganhou a ' + FRUITS[cf].n + ' e 400 moedas.', 4200); }
   e.dead = true; e.deathT = 0; e.respawn = e.boss ? 99999 : 75; e.bar.visible = false;
   var coin = e.boss ? 150 + rndI(60) : 8 + e.tier * 4 + rndI(8);
   addXP(Math.round((10 + (e.lvl || 1) * 3) * (e.boss ? 6 : 1)));
@@ -4095,6 +4179,21 @@ function castPower() {
     if (!targets.length) boltFx(cx + a.x * 9, groundH(cx + a.x * 9, cz + a.z * 9), cz + a.z * 9);
     targets.forEach(function (q) { boltFx(q.x, q.y, q.z); dmgEnemy(q, 38 * mult, { stun: 1.2, col: F.col, power: true }); });
     shake = Math.max(shake, 0.3); sfx('thunder');
+  } else if (id === 'prisma') {
+    var plen = 36, pk, rcol = [0xff6a6a, 0xffd23f, 0x6aff9a, 0x6ab8ff, 0xc08cff];
+    for (i = 0; i < enemies.length; i++) {
+      e = enemies[i]; if (e.dead) continue;
+      var pdx = e.x - cx, pdz = e.z - cz, pt = pdx * a.x + pdz * a.z, pp = Math.abs(pdx * a.z - pdz * a.x);
+      if (pt < -1 || pt > plen || pp > 2.2 + e.r) continue;
+      dmgEnemy(e, 58 * mult, { stun: 0.9, kx: a.x * 6, kz: a.z * 6, col: F.col, power: true, sfx: 'LUZ!' });
+    }
+    for (pk = 0; pk < 46; pk++) {
+      var pd = pk * 0.8, bx = cx + a.x * pd, bz = cz + a.z * pd;
+      pf(PSA, bx, cy + 1.3 + (Math.random() - 0.5) * 0.5, bz, (Math.random() - 0.5) * 1.5, (Math.random() - 0.5) * 1.5, (Math.random() - 0.5) * 1.5, 0.45, 0.9, 0.2, pk % 3 ? 0xffffff : rcol[pk % rcol.length], 1, 0, 0.5);
+    }
+    ringFx(cx, cy + 1, cz, 3, 0xfff2a0, 0.35); ringFx(cx + a.x * 6, cy + 1, cz + a.z * 6, 4, 0xffffff, 0.3); screenFlash(0xfff6c0, 0.2);
+    moveXZ(P, a.x * 6, a.z * 6, 0.45, true); P.inv = Math.max(P.inv, 0.35);
+    shake = Math.max(shake, 0.25); sfx('thunder');
   } else if (id === 'magma') {
     var mx = cx + a.x * 5, mz = cz + a.z * 5, my = groundH(mx, mz);
     discFx(mx, my, mz, 9, 0xff4a14, 1.8);
@@ -4205,6 +4304,7 @@ function doDash() {
 /* ================= inimigos: IA ================= */
 function updEnemy(e, dt) {
   if (e.sea) { updSeaMon(e, dt); return; }
+  if (e.ship) { updMarine(e, dt); return; }
   var ch = e.ch, dxp = P.x - e.x, dzp = P.z - e.z, dp = Math.hypot(dxp, dzp);
   if (e.dead) {
     e.deathT += dt; ch.g.rotation.x = Math.min(1.5, e.deathT * 4);
@@ -4275,7 +4375,7 @@ function updPlayer(dt) {
   if (P.combat <= 0 && P.hp < P.maxHp && !P.dead) P.hp = Math.min(P.maxHp, P.hp + 4 * dt);
   if (mouseAtk) doAttack();
   if (P.boat) { updBoat(dt); return; }
-  var d = inputDir(), spd = (P.mode > 0 ? (save.act === 'lobo' || save.act === 'tigre' ? 17 : (save.act === 'urso' ? 12 : 11.5)) : 9) * (P.swing ? 0.45 : 1);
+  var d = inputDir(), spd = (P.mode > 0 ? (save.act === 'lobo' || save.act === 'tigre' ? 17 : (save.act === 'prisma' ? 21 : (save.act === 'urso' ? 12 : 11.5))) : 9) * (P.swing ? 0.45 : 1);
   var acc = (P.ground ? 75 : 35) * dt;
   var tx = d.x * spd, tz = d.z * spd;
   P.vx += clamp(tx - P.vx, -acc, acc); P.vz += clamp(tz - P.vz, -acc, acc);
@@ -4366,6 +4466,7 @@ function updBoat(dt) {
     [[10, 0], [8, 2], [8, -2], [4, 2.4], [4, -2.4], [0, 2.4], [0, -2.4], [-5, 0], [-5, 2], [-5, -2], [14, 0]].forEach(function (s) {
       var px = cx + fx * s[0] + fz * s[1], pz = cz + fz * s[0] - fx * s[1];
       if (terrainH(px, pz) > -1.2) res = true;
+      if (navyDecks.length && navyRectHit(px, pz, 0, 0.8, false)) res = true;
     });
     return res;
   }
@@ -4394,6 +4495,7 @@ function findShore() {
 }
 function interactTarget() {
   if (P.boat) return { txt: 'E · Desembarcar', fn: function () { var s = findShore(); if (!s) { var sx = boat.x + Math.cos(boat.h) * 5, sz = boat.z - Math.sin(boat.h) * 5; s = { x: sx, z: sz }; toast('Você pulou no mar! Nade livremente.', 2600); } P.boat = false; P.x = s.x; P.z = s.z; P.y = Math.max(groundH(s.x, s.z), wave(s.x, s.z, T)); P.vy = 0; boat.sp = 0; camDist = 9.5; } };
+  var nsh = !P.dead && nearNavyShip(); if (nsh) return { txt: 'E · Subir no navio', fn: function () { boardNavy(nsh); } };
   if (Math.hypot(P.x - NPC.x, P.z - NPC.z) < 6 && !P.dead) return { txt: 'E · Comprar do Mercador Fortuna', fn: openGacha };
   if (Math.hypot(P.x - boat.x, P.z - boat.z) < 14) return { txt: 'E · Embarcar no barco', fn: function () { P.boat = true; P.vx = P.vz = 0; camDist = 30; toast('W/S acelera, A/D vira. Mar aberto: navegue até outra ilha e aperte E na praia.', 3800); } };
   return null;
@@ -4730,8 +4832,10 @@ document.addEventListener('mousemove', function (e) {
   if (document.pointerLockElement !== canvas || state !== 'play' || ui.open) return;
   yaw -= e.movementX * 0.0028; pitch = clamp(pitch + e.movementY * 0.0024, -0.45, 1.45);
 });
+var ctrlSolo = false;
 window.addEventListener('keydown', function (e) {
   if (e.altKey && (e.code === 'Enter' || e.code === 'NumpadEnter')) { e.preventDefault(); toggleFS(); return; }
+  if (e.code === 'ControlLeft' || e.code === 'ControlRight') { if (!e.repeat) ctrlSolo = true; } else if (e.ctrlKey) ctrlSolo = false;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].indexOf(e.code) >= 0 && state === 'play') e.preventDefault();
   if (state !== 'play') return;
   if (e.ctrlKey || e.metaKey) return; /* Ctrl+W, Ctrl+T etc. não disparam nada no jogo */
@@ -4762,7 +4866,10 @@ window.addEventListener('keydown', function (e) {
   if (e.code === 'KeyR') hakiRei();
   if (/^Digit[1-9]$/.test(e.code)) { var owned = FRUIT_IDS.filter(function (k) { return save.fruits[k]; }); var idx = parseInt(e.code.slice(5), 10) - 1; if (owned[idx]) { save.act = owned[idx]; toast(FRUITS[save.act].n + ' ativa'); doSave(); } }
 });
-window.addEventListener('keyup', function (e) { keys[e.code] = false; });
+window.addEventListener('keyup', function (e) {
+  keys[e.code] = false;
+  if ((e.code === 'ControlLeft' || e.code === 'ControlRight') && ctrlSolo) { ctrlSolo = false; if (state === 'play' && !ui.open) toggleShiftLock(); }
+});
 window.addEventListener('blur', function () { keys = {}; joyVec.x = joyVec.y = 0; mouseAtk = false; });
 canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 canvas.addEventListener('pointerdown', function (e) {
@@ -5113,18 +5220,128 @@ function buildNavy() {
     for (oi = 0; oi < offs.length && rad === null; oi++) if (base + offs[oi] > I.R + margin && routeClear(base + offs[oi])) rad = base + offs[oi];
     if (rad === null) return;
     var sh = makeNavyShip(sp.big); scene.add(sh);
-    navy.push({ g: sh, I: I, rad: rad, spd: sp.spd, a: sp.a0, dir: sp.dir, big: sp.big, cd: 3 + Math.random() * 3, hp: 1, x: 0, z: 0 });
+    var nv = { g: sh, I: I, rad: rad, spd: sp.spd, a: sp.a0, dir: sp.dir, big: sp.big, cd: 3 + Math.random() * 3, hp: 1, x: I.cx + Math.cos(sp.a0) * rad, z: I.cz + Math.sin(sp.a0) * rad };
+    navy.push(nv);
+    sh.userData.crew.forEach(function (c) { c.g.visible = false; }); sh.userData.cap.g.visible = false;
+    var U = sh.userData, nm = sp.big ? 8 : 3, mi;
+    nv.hd = Math.atan2(-Math.sin(sp.a0) * sp.dir, Math.cos(sp.a0) * sp.dir); sh.position.set(nv.x, 0.2, nv.z); sh.rotation.y = nv.hd;
+    for (mi = 0; mi < nm; mi++) { var sd2 = mi % 2 ? 1 : -1; spawnMarine(nv, sd2 * U.Wd * 0.3, -U.L * 0.2 + Math.floor(mi / 2) * (U.L * 0.5 / (nm / 2)) + (sp.big ? 0 : 1), false); }
+    if (sp.big) spawnMarine(nv, 0, -U.L * 0.4 + 2.5 * U.S + 2 * U.S, true);
   });
+}
+/* ===== navios sólidos: convés que se anda, marinheiros e capitão que lutam ===== */
+function spawnMarine(n, lx, lz, cap) {
+  var S = n.g.userData.S, I = n.I, tier = I.tier, deckY = 2.6 * S - 0.1;
+  var ho = cap ?
+    { skin: 0xe0b890, shirt: 0xf4f1e6, jacket: 0xf2f2f8, pants: 0xf4f1e6, boots: 0x111111, sash: 0xe0b040, hat: 'tricorn', hatCol: 0xf6f2e0, coat: 0xf2f2f8, scale: 1.7 } :
+    { skin: 0xe0b890, shirt: 0xf4f1e6, jacket: 0x1c2f5e, pants: 0xe8e6dc, boots: 0x111111, sash: 0xe0b040, hat: 'tricorn', hatCol: 0x16264c, scale: 1 };
+  var ch = makeHuman(ho), sw = makeSword({ col: 0xc8d0d8, len: cap ? 1.7 : 1.2, wid: 0.2, curve: 0.2 }); ch.hand.add(sw);
+  ch.g.visible = false; scene.add(ch.g);
+  var bar = makeBar(cap ? 2.8 : 1.4); bar.position.y = cap ? 4.4 : 2.75; bar.visible = false; ch.g.add(bar); bar.scale.setScalar(cap ? 1 / 1.7 : 1);
+  var e = { x: n.x, y: 0, z: n.z, hx: n.x, hz: n.z, I: I, tier: tier, boss: false, id: 'marinha' + enemies.length,
+    maxHp: cap ? 520 : 70 + tier * 18, dmg: cap ? 26 : 9 + tier * 3, reach: cap ? 3.4 : 2.4, spd: cap ? 4.6 : 5, r: cap ? 0.9 : 0.45,
+    ch: ch, bar: bar, state: 'idle', st: 0, face: 0, wander: 0, wx: 0, wz: 0, freeze: 0, stun: 0, slow: 0, burn: 0, flash: 0, atk: 0, dead: false, deathT: 0, respawn: 0, kx: 0, kz: 0, phase: Math.random() * 6,
+    ship: n, cap: !!cap, lx: lx, lz: lz, hlx: lx, hlz: lz, ly: deckY + (cap ? 0.1 : 0.1) };
+  if (cap) e.name = 'Capitão da Armada';
+  e.lvl = cap ? 30 + tier * 4 : 4 + tier * 3 + rndI(4); e.hp = e.maxHp; enemies.push(e); return e;
+}
+function reviveMarine(e) {
+  e.lx = e.hlx; e.lz = e.hlz; e.hp = e.maxHp; e.dead = false; e.state = 'idle'; e.freeze = e.stun = e.slow = e.burn = 0;
+  e.ch.g.visible = true; e.ch.g.rotation.set(0, 0, 0); e.ch.body.rotation.set(0, 0, 0); e.bar.visible = false;
+}
+function updMarine(e, dt) {
+  var n = e.ship, ch = e.ch, U = n.g.userData, hd = n.g.rotation.y, cs = Math.cos(hd), sn = Math.sin(hd), S = U.S;
+  function wpos() { e.x = n.x + e.lx * cs + e.lz * sn; e.z = n.z - e.lx * sn + e.lz * cs; e.y = n.g.position.y + e.ly; e.hx = e.x; e.hz = e.z; }
+  wpos();
+  var dxp = P.x - e.x, dzp = P.z - e.z, dp = Math.hypot(dxp, dzp);
+  if (e.dead) {
+    e.deathT += dt; ch.g.rotation.x = Math.min(1.5, e.deathT * 4); ch.g.position.set(e.x, e.y, e.z);
+    if (e.deathT > 2.2) ch.g.visible = false;
+    e.respawn -= dt; if (e.respawn <= 0 && dp > 60) reviveEnemy(e);
+    return;
+  }
+  if (dp > 170) { ch.g.visible = false; return; }
+  ch.g.visible = true; e.flash = Math.max(0, e.flash - dt); e.kx = e.kz = 0;
+  if (e.burn > 0) { e.burn -= dt; e.bt = (e.bt || 0) + dt; if (e.bt > 0.5) { e.bt = 0; e.hp -= 6 + e.tier * 2; e.bar.visible = true; e.bar.fg.scale.x = Math.max(0.001, e.bar.w * e.hp / e.maxHp); floatText(e.x, e.y + 2.4, e.z, '6', ''); if (e.hp <= 0) { killEnemy(e); return; } } }
+  e.slow = Math.max(0, e.slow - dt);
+  var moving = false, minZ = -U.L * 0.4 + 2.5 * S + (e.cap ? 0.9 : 0.9 + 2.5 * S), maxZ = U.L * 0.15, maxX = U.Wd * 0.42;
+  if (e.freeze > 0 || e.stun > 0) { e.freeze = Math.max(0, e.freeze - dt); e.stun = Math.max(0, e.stun - dt); e.state = 'idle'; }
+  else if (P.dead || P.boat) { e.state = 'idle'; }
+  else {
+    var speed = e.spd * (e.slow > 0 ? 0.5 : 1), near = dp < (e.cap ? 30 : 22) && Math.abs(P.y - e.y) < 6 && (P.onShip === n || dp < 9);
+    if (e.state === 'idle') { if (near) e.state = 'chase'; }
+    else if (e.state === 'chase') {
+      if (!near && dp > 26) e.state = 'idle';
+      else if (dp < e.reach) { e.state = 'wind'; e.atk = e.cap ? 0.7 : 0.55; }
+      else {
+        var plx = (P.x - n.x) * cs - (P.z - n.z) * sn, plz = (P.x - n.x) * sn + (P.z - n.z) * cs, tx = plx - e.lx, tz = plz - e.lz, tl = Math.hypot(tx, tz) || 1;
+        e.lx += tx / tl * speed * dt; e.lz += tz / tl * speed * dt; e.face = Math.atan2(dxp, dzp); moving = true;
+      }
+    } else if (e.state === 'wind') {
+      e.face = Math.atan2(dxp, dzp); e.atk -= dt;
+      if (e.atk <= 0) { if (dp < e.reach + 0.9) hurtPlayer(e.dmg * (0.85 + Math.random() * 0.3), e.x, e.z); e.state = 'recover'; e.atk = 0.7; }
+    } else if (e.state === 'recover') { e.atk -= dt; if (e.atk <= 0) e.state = 'chase'; }
+  }
+  if (e.state === 'idle' && !(e.freeze > 0 || e.stun > 0)) {
+    var hx = e.hlx - e.lx, hz = e.hlz - e.lz, hl = Math.hypot(hx, hz);
+    if (hl > 0.3) { e.lx += hx / hl * 1.8 * dt; e.lz += hz / hl * 1.8 * dt; moving = true; e.face = hd + Math.atan2(hx, hz) - 0; }
+    else e.face = hd + (e.hlx > 0 ? -1.2 : 1.2);
+  }
+  e.lx = Math.max(-maxX, Math.min(maxX, e.lx)); e.lz = Math.max(minZ, Math.min(maxZ, e.lz));
+  wpos();
+  ch.g.position.set(e.x, e.y, e.z);
+  var dfa = Math.atan2(Math.sin(e.face - ch.g.rotation.y), Math.cos(e.face - ch.g.rotation.y)); ch.g.rotation.y += dfa * Math.min(1, dt * 10);
+  e.phase += dt * (moving ? 9 : 0);
+  var sw = moving ? Math.sin(e.phase) * 0.8 : 0;
+  ch.legL.rotation.x = sw; ch.legR.rotation.x = -sw; ch.armL.rotation.x = -sw * 0.6;
+  ch.armR.rotation.x = e.state === 'wind' ? -2.5 : (e.state === 'recover' ? 0.5 : sw * 0.6);
+  var gl = 0, gc = 0;
+  if (e.flash > 0) { gl = 0.9; gc = 0xffffff; } else if (e.freeze > 0) { gl = 0.7; gc = 0x66ccff; } else if (e.burn > 0) { gl = 0.5 + Math.sin(T * 30) * 0.2; gc = 0xff5500; } else if (e.state === 'wind') { gl = 0.55; gc = 0xff2020; } else if (e.stun > 0) { gl = 0.4; gc = 0xffe45a; }
+  glowChar(ch, gc, gl);
+  if (e.bar.visible) e.bar.quaternion.copy(camera.quaternion);
+}
+function shipLocal(n, x, z) { var hd = n.g.rotation.y, cs = Math.cos(hd), sn = Math.sin(hd), dx = x - n.x, dz = z - n.z; return { lx: dx * cs - dz * sn, lz: dx * sn + dz * cs }; }
+function nearNavyShip() {
+  if (P.boat || P.onShip) return null;
+  for (var i = 0; i < navy.length; i++) {
+    var n = navy[i], U = n.g.userData, q = shipLocal(n, P.x, P.z), top = n.g.position.y + 2.6 * U.S - 0.1;
+    if (Math.abs(q.lx) < U.Wd * 0.5 + 6 && Math.abs(q.lz + U.L * 0.15) < U.L * 0.38 + 6 && P.y < top - 0.5) return n;
+  }
+  return null;
+}
+function boardNavy(n) {
+  var U = n.g.userData, q = shipLocal(n, P.x, P.z), hd = n.g.rotation.y, cs = Math.cos(hd), sn = Math.sin(hd);
+  var lx = Math.max(-U.Wd * 0.38, Math.min(U.Wd * 0.38, q.lx)), lz = Math.max(-U.L * 0.4 + 2.5 * U.S + 3.4 * U.S, Math.min(U.L * 0.12, q.lz));
+  P.x = n.x + lx * cs + lz * sn; P.z = n.z - lx * sn + lz * cs; P.y = n.g.position.y + 2.6 * U.S + 0.3; P.vy = 0; P.vx = P.vz = 0; P.onShip = n; P.ground = false;
+  toast('A bordo! Derrote os marinheiros e o capitão.', 2600);
+}
+function navyPlayerPhysics(n, ox, oz, oh) {
+  var U = n.g.userData, hd = n.g.rotation.y, cs = Math.cos(hd), sn = Math.sin(hd), S = U.S, top = n.g.position.y + 2.6 * S - 0.1;
+  if (P.onShip === n && !P.boat && !P.dead) {
+    var dh = hd - oh, dx = P.x - ox, dz = P.z - oz, c2 = Math.cos(dh), s2 = Math.sin(dh);
+    P.x = n.x + dx * c2 + dz * s2; P.z = n.z - dx * s2 + dz * c2;
+  }
+  var q = shipLocal(n, P.x, P.z), hw = U.Wd * 0.5, hl = U.L * 0.38, inRect = Math.abs(q.lx) < hw && Math.abs(q.lz + U.L * 0.15) < hl;
+  if (!P.boat && !P.dead && inRect && P.y >= top - 0.8 && P.y <= top + 1.6) { P.onShip = n; }
+  else if (P.onShip === n) P.onShip = null;
+  if (!P.boat && !P.dead && P.onShip !== n && Math.abs(q.lx) < hw + 0.4 && Math.abs(q.lz + U.L * 0.15) < hl + 0.4 && P.y < top - 0.6) {
+    var tlx = (q.lx >= 0 ? 1 : -1) * (hw + 0.9);
+    P.x = n.x + tlx * cs + q.lz * sn; P.z = n.z - tlx * sn + q.lz * cs;
+  }
 }
 function updNavy(dt) {
   var nbAny = false;
+  navyDecks.length = 0;
   navy.forEach(function (n) {
+    var ox = n.x, oz = n.z, oh = n.hd === undefined ? n.g.rotation.y : n.hd;
     n.a += n.dir * n.spd / n.rad * dt;
     var x = n.I.cx + Math.cos(n.a) * n.rad, z = n.I.cz + Math.sin(n.a) * n.rad;
     var vx = -Math.sin(n.a) * n.dir, vz = Math.cos(n.a) * n.dir, hd = Math.atan2(vx, vz);
     n.x = x; n.z = z;
     var by = wave(x, z, T), fy = wave(x + vx * 9, z + vz * 9, T), by2 = wave(x - vx * 9, z - vz * 9, T);
-    n.g.position.set(x, (by + fy + by2) / 3 + 0.2, z); n.g.rotation.y = hd;
+    n.g.position.set(x, (by + fy + by2) / 3 + 0.2, z); n.g.rotation.y = hd; n.hd = hd;
+    navyPlayerPhysics(n, ox, oz, oh);
+    (function () { var U = n.g.userData, S = U.S, top = n.g.position.y + 2.6 * S - 0.1; navyDecks.push({ x: n.x, z: n.z, c: Math.cos(hd), s: Math.sin(hd), rects: [{ oz: -U.L * 0.15, hw: U.Wd * 0.5, hl: U.L * 0.38, top: top }, { oz: -U.L * 0.4, hw: U.Wd * 0.45, hl: 2.5 * S, top: top + 2.65 * S }] }); })();
     n.g.userData.body.rotation.x = clamp(-Math.atan2(fy - by2, 18) * 2, -0.12, 0.12) + Math.sin(T * 0.8 + n.a) * 0.012;
     n.g.userData.body.rotation.z = Math.sin(T * 1.1 + n.a * 3) * 0.025;
     n.g.userData.crew.forEach(function (c) { c.g.position.y = c.y0 + Math.abs(Math.sin(T * 2.2 + c.ph)) * 0.06; c.a1.rotation.x = Math.sin(T * 3 + c.ph) * 0.15; });
@@ -5255,7 +5472,7 @@ requestAnimationFrame(frame);
   if (!/^https?:$/.test(location.protocol)) return; // arquivo local = modo solo
   var ws = null, myId = 0, remotes = {}, retry = 0, online = 1, lastT = 0, alive = true;
   var hud = document.createElement('div');
-  hud.style.cssText = 'position:fixed;right:10px;top:150px;z-index:30;padding:4px 10px;border-radius:12px;background:rgba(10,20,40,.6);color:#fff;font:600 13px system-ui,sans-serif;pointer-events:none';
+  hud.style.cssText = 'position:fixed;right:12px;top:215px;z-index:30;padding:4px 10px;border-radius:12px;background:rgba(10,20,40,.6);color:#fff;font:600 13px system-ui,sans-serif;pointer-events:none';
   hud.textContent = '🌐 conectando…'; document.body.appendChild(hud);
   var pname = 'Pirata';
   try { pname = localStorage.getItem('mdf_name') || ''; if (!pname) { pname = 'Pirata' + Math.floor(100 + Math.random() * 900); localStorage.setItem('mdf_name', pname); } } catch (e) { pname = 'Pirata' + Math.floor(100 + Math.random() * 900); }
@@ -5284,7 +5501,7 @@ requestAnimationFrame(frame);
       r.h.g.visible = true;
     }
     for (var k in remotes) if (!seen[k]) delRemote(k);
-    hud.textContent = '🌐 ' + online + (online === 1 ? ' jogador' : ' jogadores') + ' online · v4';
+    hud.textContent = '🌐 ' + online + (online === 1 ? ' jogador' : ' jogadores') + ' online · v7';
   }
   function connect() {
     if (!alive) return;
