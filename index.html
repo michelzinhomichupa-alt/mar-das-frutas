@@ -6,7 +6,7 @@
 <title>Mar das Frutas</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Nunito:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Nunito:wght@600;700;800&display=swap" media="print" onload="this.media='all'">
 <style>
 /* Layout: cena 3D em tela cheia; HUD de pergaminho escuro com detalhes dourados; menus (início, mochila, gacha) sobrepostos. Visual único de jogo, sem tema claro/escuro. */
 :root{
@@ -118,6 +118,18 @@ body{margin:0;background:#0b1a2b;color:var(--parch);font-family:var(--body);over
 #prompt{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);padding:7px 16px;font-weight:800;font-size:14px;white-space:nowrap}
 #toast{position:absolute;left:50%;top:100px;transform:translate(-50%,-8px);padding:8px 18px;font-family:var(--display);font-size:22px;color:var(--gold);opacity:0;transition:opacity .2s,transform .2s;text-align:center;max-width:86vw}
 #toast.show{opacity:1;transform:translate(-50%,0)}
+#uw{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(20,120,170,.28) 30%,rgba(5,40,80,.7) 100%);opacity:0;transition:opacity .25s}#uw.on{opacity:1}
+#tDive{right:max(22px,env(safe-area-inset-right,0px));bottom:270px;background:rgba(31,120,201,.85)}
+#map3d{position:absolute;inset:0;z-index:20;cursor:grab;touch-action:none}
+#map3d:active{cursor:grabbing}
+#map3d.gate{cursor:crosshair}
+#mapBar{position:absolute;left:50%;top:12px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;padding:8px 14px;border-radius:12px;background:rgba(11,26,43,.85);border:2px solid var(--gold2);color:var(--parch);font-family:var(--body);font-size:13px;white-space:nowrap}
+#mapBar b{font-family:var(--display);color:var(--gold);font-size:20px;font-weight:400}
+#mapBar button{pointer-events:auto;border:2px solid var(--gold2);background:var(--ink2);color:var(--gold);border-radius:8px;padding:4px 10px;font-family:var(--display);font-size:15px;cursor:pointer}
+#mapLabels{position:absolute;inset:0;pointer-events:none}
+.mapLbl{position:absolute;transform:translate(-50%,-100%);padding:3px 9px;border-radius:8px;background:rgba(11,26,43,.78);border:1px solid rgba(244,185,52,.7);color:var(--parch);font-family:var(--display);font-size:16px;white-space:nowrap;text-shadow:0 1px 2px #000}
+.mapLbl.me{background:rgba(229,72,77,.9);border-color:#fff;color:#fff}
+#mini{pointer-events:auto;cursor:pointer}
 #vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(229,72,77,0) 45%,rgba(229,72,77,.65) 100%);opacity:0;transition:opacity .35s}
 #vig.on{opacity:1;transition:none}
 #fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .5s}
@@ -137,6 +149,7 @@ body{margin:0;background:#0b1a2b;color:var(--parch);font-family:var(--body);over
 .tag{text-align:center;font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:11px;opacity:.7;margin-bottom:10px}
 .keys{display:none!important;grid-template-columns:auto 1fr;gap:7px 14px;font-size:13.5px;margin:0 0 18px;align-items:center}
 kbd{display:inline-block;background:#26466b;border-bottom:3px solid #0a1c30;border-radius:6px;padding:1px 8px;font-family:var(--display);font-size:15px;margin-right:3px}
+.btn:disabled{opacity:.65;cursor:wait;filter:saturate(.6)}
 .btn{min-height:46px;padding:0 18px;border:0;border-radius:12px;background:var(--gold);color:#2a1a00;font-family:var(--display);font-size:22px;cursor:pointer;box-shadow:0 4px 0 var(--gold2)}
 .btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--gold2)}
 .btn.ghost{background:transparent;color:var(--parch);border:2px solid var(--gold2);box-shadow:none;font-size:18px}
@@ -182,6 +195,7 @@ kbd{display:inline-block;background:#26466b;border-bottom:3px solid #0a1c30;bord
 .tb{position:absolute;width:62px;height:62px;border-radius:50%;border:3px solid rgba(246,231,193,.6);background:rgba(11,26,43,.55);color:var(--parch);font-family:var(--display);font-size:16px;touch-action:none}
 #tAtk{right:max(18px,env(safe-area-inset-right,0px));bottom:36px;width:84px;height:84px;background:rgba(228,87,46,.85)}
 #tPow{right:max(112px,calc(env(safe-area-inset-right,0px) + 100px));bottom:30px;background:rgba(31,162,201,.8)}
+#tP2,#tP3{width:50px;height:50px;background:rgba(255,90,30,.8);font-size:20px}#tP2{right:max(186px,calc(env(safe-area-inset-right,0px) + 174px));bottom:16px}#tP3{right:max(246px,calc(env(safe-area-inset-right,0px) + 234px));bottom:16px}
 #tJump{right:max(22px,env(safe-area-inset-right,0px));bottom:132px}
 #tDash{right:max(94px,calc(env(safe-area-inset-right,0px) + 82px));bottom:112px}
 #tUse{right:max(166px,calc(env(safe-area-inset-right,0px) + 154px));bottom:88px}
@@ -196,6 +210,21 @@ body{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #tRow button.on{background:rgba(244,185,52,.85);color:#2a1a00}
 #rot{display:none;position:fixed;left:0;right:0;top:0;z-index:60;padding:10px 14px;text-align:center;background:rgba(228,87,46,.95);color:#fff;font-family:var(--display);font-size:18px;pointer-events:none}
 @media (orientation:portrait){body.touch #rot{display:block}}
+/* celular deitado: nada por cima de nada */
+body.touch #netHud{top:8px!important;left:max(10px,env(safe-area-inset-left,0px))!important;right:auto!important;transform:none!important}
+body.touch #toast{top:150px}
+body.touch #bArrow{top:150px}
+body.touch #tRow{top:50px;left:calc((min(228px,40vw) + 30px + 100vw - 100px) / 2)}
+body.touch #tBag{top:96px;left:calc((min(228px,40vw) + 30px + 100vw - 100px) / 2)}
+body.touch #hotbar{left:calc((130px + 100vw - 280px) / 2)}
+body.touch #tDive{right:max(94px,calc(env(safe-area-inset-right,0px) + 82px));bottom:186px}
+@media (min-height:431px){
+  body.touch #tRow{top:82px;left:calc((min(380px,64vw) + 30px + 100vw - 100px) / 2)} body.touch #tBag{top:130px;left:calc((min(380px,64vw) + 30px + 100vw - 100px) / 2)}
+  html body.touch #fsbtn{top:170px!important;right:max(40px,calc(env(safe-area-inset-right,0px) + 34px))!important}
+  body.touch #tDash{right:max(106px,calc(env(safe-area-inset-right,0px) + 94px));bottom:124px}
+  body.touch #tUse{bottom:102px;right:max(172px,calc(env(safe-area-inset-right,0px) + 160px))}
+  body.touch #tDive{right:max(106px,calc(env(safe-area-inset-right,0px) + 94px));bottom:196px}
+}
 body.touch #hotbar{transform:translateX(-50%) scale(.5);transform-origin:bottom center;bottom:4px}
 body.touch #prompt{bottom:64px}
 body.touch #hakiui{top:auto!important;bottom:166px!important;left:max(10px,env(safe-area-inset-left,0px))!important;transform:none!important;flex-direction:row!important;align-items:flex-end;flex-wrap:wrap;width:230px;gap:6px!important}
@@ -209,6 +238,7 @@ body.touch #mini{width:88px;height:88px}
   #knob{width:40px;height:40px}
   .tb{border-width:2px;font-size:12px}
   #tAtk{width:58px;height:58px;bottom:16px}
+  #tP2,#tP3{width:42px;height:42px;bottom:8px;font-size:16px}#tP2{right:max(176px,calc(env(safe-area-inset-right,0px) + 164px))}#tP3{right:max(226px,calc(env(safe-area-inset-right,0px) + 214px))}
   #tPow{width:46px;height:46px;bottom:14px}
   #tJump{width:46px;height:46px;bottom:84px}
   #tDash{width:46px;height:46px;bottom:74px}
@@ -229,7 +259,9 @@ body.touch #mini{width:88px;height:88px}
   body.touch #mini{width:74px;height:74px}
   body.touch #hakiui{bottom:114px!important;width:190px;gap:4px!important}
   body.touch #hakiui>div:not(:first-child){width:50px!important;height:42px!important;font-size:9px!important}
-  body.touch #hotbar{transform:translateX(-50%) scale(.42)}
+  body.touch #hotbar{transform:translateX(-50%) scale(.42);left:calc((118px + 100vw - 276px) / 2)}
+  body.touch #tDive{width:46px;height:46px;bottom:132px}
+  html body.touch #fsbtn{top:132px!important;right:max(34px,calc(env(safe-area-inset-right,0px) + 28px))!important}
 }
 }
 .btn.sm{min-height:34px;padding:0 12px;font-size:16px;border-radius:9px;box-shadow:0 3px 0 var(--gold2)}
@@ -250,6 +282,8 @@ body.touch #mini{width:88px;height:88px}
   <canvas id="c" aria-label="Mundo 3D do jogo"></canvas>
   <div id="dmg"></div>
   <div id="vig"></div>
+  <div id="uw"></div>
+  <div id="map3d" hidden><div id="mapLabels"></div><div id="mapBar"><b>Mapa do Mar</b><span>Arraste para girar · roda do mouse ou pinça para zoom · M ou Esc fecha</span><button type="button" id="mapClose">Fechar</button></div></div>
   <div id="hud" hidden>
     <div id="hpTop">
       <div id="hpWrap"><svg id="hpHeart" viewBox="0 0 32 32"><path d="M16 29C5 21 2 14 2 10a7 7 0 0 1 14-2 7 7 0 0 1 14 2c0 4-3 11-14 19z" fill="#e5484d" stroke="#2a0a0e" stroke-width="2" stroke-linejoin="round"/><path d="M7 9c1-2 3-3 5-2" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2" stroke-linecap="round"/></svg><div id="hpBar"><i id="hpg"></i><i id="hpf"></i><span id="hpt">120</span></div></div>
@@ -269,7 +303,9 @@ body.touch #mini{width:88px;height:88px}
     <div id="prompt" class="panel" hidden></div>
     <div id="hotbar">
       <div class="slot panel" id="slAtk"><div class="sw"></div><div class="ic2" id="ic_slAtk"></div><small>CLIQUE</small><b id="slAtkN">Espada</b><div class="cd"></div></div>
-      <div class="slot panel" id="slPow"><div class="sw"></div><div class="ic2" id="ic_slPow"></div><small>Q</small><b id="slPowN">Sem fruta</b><div class="cd"></div></div>
+      <div class="slot panel" id="slPow"><div class="sw"></div><div class="ic2" id="ic_slPow"></div><small id="slPowK">Q</small><b id="slPowN">Sem fruta</b><div class="cd"></div></div>
+      <div class="slot panel" id="slP2" hidden><div class="sw"></div><svg class="ic" viewBox="0 0 32 32"><circle cx="16" cy="18" r="10" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="16" cy="18" r="4" fill="currentColor" opacity=".6"/><path d="M16 2v6M10 4l2 5M22 4l-2 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><small>2</small><b id="slP2N">Poder 2</b><div class="cd"></div></div>
+      <div class="slot panel" id="slP3" hidden><div class="sw"></div><svg class="ic" viewBox="0 0 32 32"><path d="M7 13c0-3 2-4 4-4h10c3 0 4 2 4 5v6c0 5-3 8-8 8h-3c-5 0-7-3-7-8z" fill="currentColor" stroke="#223" stroke-width="1.4"/><path d="M11 9v6M15 9v6M19 9v6" stroke="#223" stroke-width="1.4"/><path d="M27 6l-3 3M29 12h-3M24 2l-1 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><small>3</small><b id="slP3N">Poder 3</b><div class="cd"></div></div>
       <div class="slot panel" id="slSp"><div class="sw"></div><div class="ic2" id="ic_slSp"></div><small>T</small><b id="slSpN">Especial</b><div class="cd"></div></div>
       <div class="slot panel" id="slDash" style="display:none"><div class="sw"></div><svg class="ic" viewBox="0 0 32 32"><path d="M4 10h14M2 16h18M6 22h14" stroke="#bfe8ff" stroke-width="2.4" stroke-linecap="round"/><path d="M20 6l9 10-9 10v-7h-3v-6h3z" fill="#fff" stroke="#223" stroke-width="1.4" stroke-linejoin="round"/></svg><small>SHIFT</small><b>Esquiva</b><div class="cd"></div></div>
       <div class="slot panel" id="slForm"><div class="sw"></div><svg class="ic" viewBox="0 0 32 32"><path d="M16 2c2 6 9 9 9 17a9 9 0 0 1-18 0c0-4 2-6 4-8 0 3 1 4 2 4 0-5 1-9 3-13z" fill="#ff7a2a" stroke="#223" stroke-width="1.4" stroke-linejoin="round"/><path d="M16 16c1 3 4 4 4 8a4 4 0 0 1-8 0c0-3 3-5 4-8z" fill="#ffd23f"/></svg><small>E</small><b>Modo Elemental</b><div class="cd"></div></div>
@@ -277,8 +313,11 @@ body.touch #mini{width:88px;height:88px}
     </div>
     <div id="joy" hidden><div id="knob"></div></div>
     <button class="tb" id="tAtk" type="button" hidden>Atacar</button>
-    <button class="tb" id="tPow" type="button" hidden>Poder</button>
+    <button class="tb" id="tPow" type="button" hidden>Fruta</button>
+    <button class="tb" id="tP2" type="button" hidden>2</button>
+    <button class="tb" id="tP3" type="button" hidden>3</button>
     <button class="tb" id="tJump" type="button" hidden>Pular</button>
+    <button class="tb" id="tDive" type="button" hidden>Mergulhar</button>
     <button class="tb" id="tDash" type="button" hidden>Esquiva</button>
     <button class="tb" id="tUse" type="button" hidden>Usar</button>
     <button class="tb" id="tForm" type="button" hidden>Modo</button>
@@ -294,12 +333,15 @@ body.touch #mini{width:88px;height:88px}
   <div class="screen" id="start">
     <div class="card">
       <h1>Mar das Frutas</h1>
-      <div class="tag">Aventura pirata em mundo aberto</div>
+      <div class="tag">Aventura pirata em mundo aberto · v86</div>
       <p>Cace frutas elementais que nascem pelas ilhas, gire a sorte com o Mercador Fortuna, equipe espadas lendárias e derrote os quatro capitães dos mares.</p>
       <div class="keys" id="keysList">
         <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>Andar (no barco: acelerar e virar)</span>
-        <span><kbd>Clique</kbd> <kbd>J</kbd></span><span>Atacar com a espada</span>
-        <span><kbd>Q</kbd></span><span>Poder da fruta ativa</span>
+        <span><kbd>Clique</kbd> <kbd>J</kbd></span><span>Atacar com a espada (com a fruta equipada: usa o poder)</span>
+        <span><kbd>Q</kbd></span><span>Equipar ou guardar a fruta. Equipada, o clique usa o poder na direção da mira</span>
+        <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></span><span>Com a fruta equipada: os 3 poderes da fruta (1 = poder principal, 2 = explosão em área, 3 = ataque de investida). Magma: meteoros, anel de lava e soco de magma</span>
+        <span><kbd>V</kbd></span><span>Mergulhar na água (Espaço sobe)</span>
+        <span><kbd>M</kbd></span><span>Mapa 3D do mar (ou clique no minimapa)</span>
         <span><kbd>E</kbd></span><span>Modo Elemental (com a energia cheia). Dragão e Fênix: transforma, segure Espaço para voar</span>
         <span><kbd>Shift</kbd></span><span>Dash</span>
         <span><kbd>C</kbd></span><span>Travar câmera: mouse livre, personagem olha para onde você mira</span>
@@ -314,8 +356,9 @@ body.touch #mini{width:88px;height:88px}
         <span><kbd>N</kbd></span><span>Ligar ou desligar o grito dos golpes</span>
       </div>
       <div class="row">
-        <button class="btn full" id="playBtn" type="button">Zarpar</button>
+        <button class="btn full" id="playBtn" type="button" disabled>Carregando o mar…</button>
         <button class="btn ghost full" id="wipeBtn" type="button" hidden>Apagar progresso</button>
+        <a class="btn ghost full" id="srvLink" href="https://mar-das-frutas-fsn2.onrender.com" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:18px">🌐 Abrir o servidor online no navegador</a>
       </div>
     </div>
   </div>
@@ -399,7 +442,7 @@ body.touch #mini{width:88px;height:88px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script>
-(function () {
+function __mdfMain() {
 'use strict';
 var $ = function (id) { return document.getElementById(id); };
 var canvas = $('c'), stageEl = $('stage');
@@ -410,15 +453,35 @@ function showErr(m) {
 }
 window.addEventListener('error', function (ev) { showErr(ev.message); });
 if (!window.THREE) { $('err').style.display = 'block'; return; }
+/* ===== modo celular (APK e telas de toque): texturas menores, menos partículas, sombras simples ===== */
+var MOBILE = !!window.Capacitor || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
+if (MOBILE) (function () {
+  /* toda textura de canvas maior que 128x128 vai para a GPU com metade da largura e da altura (1/4 da memória) */
+  var CT = THREE.CanvasTexture;
+  function shrink(src) {
+    var w = Math.max(64, src.width >> 1), h = Math.max(32, src.height >> 1), c = document.createElement('canvas');
+    c.width = w; c.height = h; c.getContext('2d').drawImage(src, 0, 0, w, h); return c;
+  }
+  var Small = function (cv, a, b, c, d, e, f, g, h) {
+    if (!cv || !cv.getContext || cv.width * cv.height <= 16384) return new CT(cv, a, b, c, d, e, f, g, h);
+    var t = new CT(shrink(cv), a, b, c, d, e, f, g, h), small = t.image;
+    Object.defineProperty(t, 'needsUpdate', { set: function (v) { if (v === true) { small.getContext('2d').clearRect(0, 0, small.width, small.height); small.getContext('2d').drawImage(cv, 0, 0, small.width, small.height); this.version++; } } });
+    var an = 1; Object.defineProperty(t, 'anisotropy', { get: function () { return an; }, set: function (v) { an = Math.min(v, 2); } });
+    return t;
+  };
+  Small.prototype = CT.prototype;
+  THREE.CanvasTexture = Small;
+})();
 var renderer;
-try { renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' }); }
+try { renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: !MOBILE, powerPreference: 'high-performance' }); }
 catch (e) { $('err').style.display = 'block'; return; }
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = MOBILE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.2;
 
+var REAL3D_EARLY = true;
 var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
 var lerp = function (a, b, t) { return a + (b - a) * t; };
 function smooth(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
@@ -433,13 +496,13 @@ scene.fog = new THREE.Fog(0xbfe0f5, 220, 1150);
 var camera = new THREE.PerspectiveCamera(62, 1, 0.1, 2200);
 var SUN = new THREE.Vector3(0.7, 0.45, -0.25).normalize();
 
-scene.add(new THREE.HemisphereLight(0xcfe9ff, 0x7a8a5a, 0.4));
-var sun = new THREE.DirectionalLight(0xfff1d6, 1.3);
+scene.add(new THREE.HemisphereLight(0xcfe6ff, 0x5d7a3c, 0.7));
+var sun = new THREE.DirectionalLight(0xfff0d2, 1.65);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.camera.left = -70; sun.shadow.camera.right = 70; sun.shadow.camera.top = 70; sun.shadow.camera.bottom = -70;
 sun.shadow.camera.near = 1; sun.shadow.camera.far = 320;
-sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.35;
+sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.35; sun.shadow.radius = 3;
 scene.add(sun); scene.add(sun.target);
 var fill = new THREE.DirectionalLight(0xaad4ff, 0.25);
 fill.position.set(-SUN.x * 50, 30, -SUN.z * 50);
@@ -499,10 +562,10 @@ var RAR_CSS = { c: '#b9c6d3', r: '#4da8ff', e: '#c77dff', l: '#ffc933' };
 var FRUITS = {
   areia:  { n: 'Fruta da Areia',  rar: 'c', col: 0xe4b95a, pw: 'Tempestade de Areia', cd: 4,  d: 'Cone de areia que fere e retarda os inimigos.' },
   fumaca: { n: 'Fruta da Fumaça', rar: 'r', col: 0xb9bfcc, pw: 'Investida de Fumaça', cd: 5,  d: 'Você vira fumaça e atravessa os inimigos.' },
-  chama:  { n: 'Fruta da Chama',  rar: 'r', col: 0xff6a1a, pw: 'Bola de Fogo',        cd: 3.5, d: 'Projétil explosivo que deixa queimadura.' },
+  chama:  { n: 'Fruta da Chama',  rar: 'r', col: 0xff6a1a, pw: 'Bola de Fogo Gigante', cd: 3.5, d: '1: Bola de fogo gigante que segue a mira: aponte a câmera e ela vai atrás. 2: Expansão de Chamas em volta do personagem. 3: Punho Flamejante.' },
   gelo:   { n: 'Fruta do Gelo',   rar: 'e', col: 0x7fe3ff, pw: 'Anel Congelante',     cd: 7,  d: 'Congela todos ao redor. K: Golpe Glacial (no mar, congela tudo 30 s). Forma (F): Águia de Gelo.' },
   raio:   { n: 'Fruta do Raio',   rar: 'e', col: 0xffe45a, pw: 'Relâmpago em Cadeia', cd: 6,  d: 'Raios caem sobre vários inimigos.' },
-  magma:  { n: 'Fruta do Magma',  rar: 'l', col: 0xff3b1f, pw: 'Punho de Magma',      cd: 10, d: 'Impacto devastador em grande área.' },
+  magma:  { n: 'Fruta do Magma',  rar: 'l', col: 0xff3b1f, pw: 'Chuva de Meteoros',   cd: 8,  d: '1: Chuva de Meteoros na mira. 2: pisa no chão e cria um anel de lava em volta. 3: Soco de Magma, mãos em lava e um punho gigante. No Modo Elemental: mais meteoros e rastro de lava.' },
   dragao: { n: 'Fruta do Dragão', rar: 'l', col: 0x2fd6a3, pw: 'Sopro do Dragão',     cd: 7,  d: 'Sopro de fogo em cone. F: vira dragão, com asas, cauda e voo (segure Espaço).' },
   fenix:  { n: 'Fruta da Fênix',  rar: 'l', col: 0x4aa8ff, pw: 'Asas Flamejantes',    cd: 6,  d: 'Só na forma de fênix (E): voa, cura e cria o círculo de regeneração. Renasce uma vez ao morrer.' },
   borracha: { n: 'Fruta da Borracha', rar: 'r', col: 0xe0568f, pw: 'Soco Elástico',   cd: 3,  d: 'Seu braço estica e acerta de longe. Corpo de borracha reduz dano. E: Despertar Elástico, cabelo branco, o mundo em volta vira borracha (chão quica, inimigos esticam e ficam lentos).' },
@@ -510,6 +573,7 @@ var FRUITS = {
   tigre:  { n: 'Fruta do Tigre',  rar: 'e', col: 0xe8892a, pw: 'Salto Predador',      cd: 6,  d: 'Salta sobre o alvo e esmaga. F: vira tigre, veloz e feroz.' },
   urso:   { n: 'Fruta do Urso',   rar: 'e', col: 0x7a4a2c, pw: 'Impacto Colossal',    cd: 8,  d: 'Pancada no chão que atordoa em área. F: vira urso gigante.' },
   prisma: { n: 'Fruta do Prisma', rar: 'l', col: 0xfff2a0, pw: 'Feixe Prismático', cd: 5, d: 'Dispara um feixe de luz que atravessa os inimigos e salta você para frente. E: Modo Luz, você corre quase na velocidade da luz.' },
+  portao: { n: 'Fruta do Portão', rar: 'l', col: 0x9a5cff, pw: 'Portão de Mira', cd: 4, d: '1: abre um portão na mira e você atravessa até lá. 2: Portão do Mapa, abre o mapa e você viaja para qualquer lugar que clicar. 3: Portão Prisão, os inimigos caem num portão e despencam do céu.' },
   aguia:  { n: 'Fruta da Águia',  rar: 'l', col: 0xd8b36a, pw: 'Mergulho do Falcão',  cd: 6,  d: 'Mergulho cortante em linha. F: vira águia e voa (segure Espaço).' }
 };
 var FRUIT_IDS = Object.keys(FRUITS);
@@ -548,22 +612,22 @@ var ISL = [
   { id: 'inicio',  n: 'Ilha da Largada',   cx: 0,    cz: 0,    R: 135, H: 9,  plateau: 3.0, rough: 0.85, ridge: 0.12, pal: 'start',  tree: 'palm',  nt: 0, nr: 12, noHouses: true },
   { id: 'selva',   n: 'Selva Esmeralda',   cx: 640,  cz: -180, R: 96, H: 14, rough: 1.15, ridge: 0.28, pal: 'selva',  tree: 'broad', nt: 0, nr: 24, fig: true, boss: 'Capitão Jiboia' },
   { id: 'vulcao',  n: 'Vulcão Rubro',      cx: 240,  cz: -700, R: 90, H: 28, crater: 11,  rough: 0.95, ridge: 0.3, pal: 'volcano', tree: 'dead', nt: 0,  nr: 70, boss: 'Capitã Brasa' },
-  { id: 'gelo',    n: 'Pico Gélido',       cx: -650, cz: -260, R: 88, H: 17, rough: 1.05, ridge: 0.5, pal: 'ice',    tree: 'pine',  nt: 220, nr: 34, boss: 'Capitão Geada' },
-  { id: 'deserto', n: 'Dunas Douradas',    cx: -250, cz: 700,  R: 98, H: 8, rough: 1.8, ridge: 0.1, pal: 'desert', tree: 'cactus', nt: 100, nr: 44, boss: 'Capitão Duna' },
-  { id: 'beast',   n: 'Ilha do Sea Beast', cx: 950,  cz: 520,  R: 34, H: 7, rough: 0.9, ridge: 0.2, pal: 'beast', tree: 'palm', nt: 14, nr: 8 },
+  { id: 'gelo',    n: 'Pico Gélido',       cx: -650, cz: -260, R: 88, H: 17, rough: 1.05, ridge: 0.5, pal: 'ice',    tree: 'pine',  nt: 0, nr: 34, boss: 'Capitão Geada' },
+  { id: 'deserto', n: 'Dunas Douradas',    cx: -250, cz: 700,  R: 98, H: 8, rough: 1.8, ridge: 0.1, pal: 'desert', tree: 'cactus', nt: 0, nr: 44, boss: 'Capitão Duna' },
+  { id: 'beast',   n: 'Ilha do Sea Beast', cx: 950,  cz: 520,  R: 34, H: 7, rough: 0.9, ridge: 0.2, pal: 'beast', tree: 'palm', nt: 0, nr: 8 },
   { id: 'galeao',  n: 'Galeão Gourmet',    cx: -560, cz: 330,  R: 70, H: 8, ship: true, W: 25, rough: 0.1, ridge: 0, pal: 'deck', tree: 'palm', nt: 0, nr: 0 },
-  { id: 'amazonas', n: 'Ilha das Guerreiras', cx: 560, cz: 880, R: 84, H: 12, plateau: 5.0, noHouses: true, rough: 0.8, ridge: 0.1, pal: 'amazon', tree: 'blossom', nt: 210, nr: 16, boss: 'Rainha Serafina' }
+  { id: 'amazonas', n: 'Ilha das Guerreiras', cx: 560, cz: 880, R: 84, H: 12, plateau: 5.0, noHouses: true, rough: 0.8, ridge: 0.1, pal: 'amazon', tree: 'blossom', nt: 0, nr: 16, boss: 'Rainha Serafina' }
 ];
 ISL.forEach(function (I, i) { I.seed = i * 3.7 + 1; I.amp = I.rough * (0.9 + I.H * 0.12); I.tier = i; });
 var PAL = {
-  start:   { beach: 0xf1e2b0, low: 0x72c94e, mid: 0x52ad40, high: 0x7f8f6a, rock: 0x8b857a },
-  selva:   { beach: 0xd8c68a, low: 0x3f9a45, mid: 0x2a7a36, high: 0x2f5f3b, rock: 0x777064 },
+  start:   { beach: 0xf1e2b0, low: 0x4cc23c, mid: 0x36a530, high: 0x7f8f6a, rock: 0x8b857a },
+  selva:   { beach: 0xd8c68a, low: 0x2c9e3a, mid: 0x1e7f2e, high: 0x2f5f3b, rock: 0x777064 },
   volcano: { beach: 0x4a4540, low: 0x56604a, mid: 0x3a3835, high: 0x252428, rock: 0x45403c },
   ice:     { beach: 0xdfeaf2, low: 0xf2f9ff, mid: 0xdcecf7, high: 0xffffff, rock: 0x9fb2c2 },
   beast:   { beach: 0xcdb987, low: 0x4f8a3a, mid: 0x3a6a2c, high: 0x5a4a30, rock: 0x6a5a48 },
   desert:  { beach: 0xefd38b, low: 0xe6c273, mid: 0xd9a95a, high: 0xc98f48, rock: 0xa8794a },
   deck:    { beach: 0x6b4a2c, low: 0x8f6a3e, mid: 0x9c7444, high: 0xa98050, rock: 0x4a2f1a },
-  amazon:  { beach: 0xf4e2b4, low: 0x58c46e, mid: 0x3aa65a, high: 0x8a6bb0, rock: 0x9a8a9a }
+  amazon:  { beach: 0xf4e2b4, low: 0x40c252, mid: 0x2ca644, high: 0x8a6bb0, rock: 0x9a8a9a }
 };
 function noise(x, z, s) {
   return Math.sin(x * 0.09 + s) * Math.cos(z * 0.08 + s * 1.7) * 0.55 + Math.sin(x * 0.23 + z * 0.19 + s * 2.3) * 0.28 + Math.sin(x * 0.52 + s) * Math.cos(z * 0.47 - s) * 0.1;
@@ -600,12 +664,14 @@ function islandH(I, x, z) {
 var DOCK = { x0: 0, x1: 0, z: 0, hw: 2.2, y: 3.6, y0: 0.7, re: 0 };
 function dockY(x) { return x >= DOCK.re ? DOCK.y : DOCK.y0 + (DOCK.y - DOCK.y0) * Math.max(0, (x - DOCK.x0) / Math.max(1, DOCK.re - DOCK.x0)); }
 var BRIDGE = { x0: 0, x1: 0, z: 0, hw: 2.1, y: 0 }, SPAWN = { x: 2, z: 4, y: 0, yaw: 0 };
+var SEA_DEEP = -26; /* fundo do mar aberto; perto das ilhas o fundo sobe em rampa até -6 */
 function terrainH(x, z) {
-  var h = -6;
+  var h = SEA_DEEP;
   for (var i = 0; i < ISL.length; i++) {
-    var I = ISL[i], dx = x - I.cx, dz = z - I.cz, lim = I.R * 1.45;
-    if (dx * dx + dz * dz > lim * lim) continue;
-    var v = islandH(I, x, z); if (v > h) h = v;
+    var I = ISL[i], dx = x - I.cx, dz = z - I.cz, d2 = dx * dx + dz * dz, lim = I.R * 1.45, lim2 = I.R * 2.5;
+    if (d2 > lim2 * lim2) continue;
+    var v = d2 > lim * lim ? lerp(-6, SEA_DEEP, smooth(1.45, 2.5, Math.sqrt(d2) / I.R)) : islandH(I, x, z);
+    if (v > h) h = v;
   }
   return h;
 }
@@ -831,7 +897,7 @@ var TREES = [];
 function scatter(parts, pts, treeKind) {
   var dummy = new THREE.Object3D(), ents = treeKind ? pts.map(function (p, i) { var e = { x: p.x, y: p.y, z: p.z, s: p.s, ob: p.ob, ob2: p.ob2, kind: treeKind, ims: [], i: i, dead: false }; TREES.push(e); return e; }) : null;
   parts.forEach(function (part) {
-    var im = new THREE.InstancedMesh(part.geo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, flatShading: true }), pts.length);
+    var im = new THREE.InstancedMesh(part.geo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, flatShading: !REAL3D_EARLY }), pts.length);
     pts.forEach(function (p, i) {
       dummy.position.set(p.x, p.y, p.z); dummy.rotation.set(0, p.r, 0); dummy.scale.set(p.s, p.s, p.s); dummy.updateMatrix();
       im.setMatrixAt(i, dummy.matrix);
@@ -1455,15 +1521,15 @@ function buildGrass() {
   var fl = new THREE.SphereGeometry(0.13, 6, 5); fl.translate(0, 0.55, 0);
   var geoA = makeClumpGeo(5, 1.0), geoB = makeClumpGeo(4, 0.6), gmat = grassMat();
   var cfg = {
-    inicio: { n: 3200, c: [0x5fbf45, 0x7ad04f, 0x4aa63c], lo: 0.9 },
-    selva: { n: 4200, c: [0x2f9a44, 0x3fae4c, 0x258a3c], lo: 0.9 },
-    amazonas: { n: 3200, c: [0x3aa845, 0x58bd48, 0x2b9440], lo: 0.9 },
-    beast: { n: 450, c: [0x6ab84a, 0x88c455], lo: 0.9 },
+    inicio: { n: 3600, c: [0x36b833, 0x4fcc3f, 0x27a02a], lo: 0.9 },
+    selva: { n: 4400, c: [0x1f9c34, 0x2fb442, 0x178c2c], lo: 0.9 },
+    amazonas: { n: 3400, c: [0x2cae3c, 0x44c447, 0x209a33], lo: 0.9 },
+    beast: { n: 500, c: [0x48b83a, 0x62c84a], lo: 0.9 },
     deserto: { n: 450, c: [0xb8a64a, 0xcdb85a, 0x9c8f3e], lo: 0.9 }
   };
   ISL.forEach(function (I) {
     var cf = cfg[I.id]; if (!cf) return;
-    var pts = landPts(I, cf.n, cf.lo, I.H * 0.62), dummy = new THREE.Object3D(), cc = new THREE.Color();
+    var pts = landPts(I, Math.round(cf.n * (MOBILE ? 0.4 : 1)), cf.lo, I.H * 0.62), dummy = new THREE.Object3D(), cc = new THREE.Color();
     [geoA, geoB].forEach(function (geo, gi) {
       var list = pts.filter(function (p, i) { return (i % 3 === 0) === (gi === 1); });
       if (!list.length) return;
@@ -1488,7 +1554,7 @@ function buildGrass() {
 buildGrass();
 
 /* ================= mar ================= */
-var SEA_N = 110, SEA_S = 1500, SEA_STEP = SEA_S / SEA_N;
+var SEA_N = MOBILE ? 56 : 110, SEA_S = 1500, SEA_STEP = SEA_S / SEA_N;
 var seaGeo = new THREE.PlaneGeometry(SEA_S, SEA_S, SEA_N, SEA_N); seaGeo.rotateX(-Math.PI / 2);
 var seaPos = seaGeo.attributes.position, seaBX = new Float32Array(seaPos.count), seaBZ = new Float32Array(seaPos.count);
 for (var si = 0; si < seaPos.count; si++) { seaBX[si] = seaPos.getX(si); seaBZ[si] = seaPos.getZ(si); }
@@ -1517,14 +1583,36 @@ var sea2 = new THREE.Mesh(new THREE.PlaneGeometry(SEA2, SEA2), new THREE.MeshSta
 sea2.rotation.x = -Math.PI / 2; sea2.renderOrder = 1; sea2.frustumCulled = false; scene.add(sea2);
 var T = 0;
 function wave(x, z, t) { return Math.sin(x * 0.045 + t * 0.9) * 0.36 + Math.sin(z * 0.06 - t * 1.1) * 0.32 + Math.sin((x + z) * 0.11 + t * 1.7) * 0.18 + Math.sin((x - z) * 0.085 - t * 1.4) * 0.12; }
+var seaSkip = 0;
 function updSea() {
   grassU.value = T;
+  if (MOBILE && (++seaSkip & 1)) return; /* no celular as ondas são recalculadas um quadro sim, outro não */
   var cx = Math.round(camera.position.x / SEA_STEP) * SEA_STEP, cz = Math.round(camera.position.z / SEA_STEP) * SEA_STEP;
   sea.position.set(cx, 0, cz);
   for (var i = 0; i < seaPos.count; i++) seaPos.setY(i, wave(seaBX[i] + cx, seaBZ[i] + cz, T));
   seaPos.needsUpdate = true; seaGeo.computeVertexNormals();
   waterTex.offset.set(cx / SEA_S * WREP + T * 0.03, -cz / SEA_S * WREP + T * 0.018);
   sea2.position.set(cx, 0.38, cz); ripTex.offset.set(cx / SEA2 * REP2 - T * 0.02, -cz / SEA2 * REP2 + T * 0.013);
+}
+/* fundo do mar: malha de areia que acompanha a câmera, com a rampa das ilhas e o mar aberto fundo */
+var BED_N = MOBILE ? 50 : 100, BED_S = 700, BED_STEP = BED_S / BED_N, bedCX = 1e9, bedCZ = 1e9;
+var bedGeo = new THREE.PlaneGeometry(BED_S, BED_S, BED_N, BED_N); bedGeo.rotateX(-Math.PI / 2);
+var bedPos = bedGeo.attributes.position, bedBX = new Float32Array(bedPos.count), bedBZ = new Float32Array(bedPos.count);
+for (var bi = 0; bi < bedPos.count; bi++) { bedBX[bi] = bedPos.getX(bi); bedBZ[bi] = bedPos.getZ(bi); }
+bedGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(bedPos.count * 3), 3));
+var bedMesh = new THREE.Mesh(bedGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 }));
+bedMesh.frustumCulled = false; bedMesh.receiveShadow = true; scene.add(bedMesh);
+function updSeabed() {
+  var cx = Math.round(camera.position.x / (BED_STEP * 4)) * BED_STEP * 4, cz = Math.round(camera.position.z / (BED_STEP * 4)) * BED_STEP * 4;
+  if (cx === bedCX && cz === bedCZ) return; bedCX = cx; bedCZ = cz;
+  var colA = bedGeo.attributes.color, c1 = new THREE.Color(0xd8c48e), c2 = new THREE.Color(0x3d6b6a), cc = new THREE.Color();
+  for (var i = 0; i < bedPos.count; i++) {
+    var wx = bedBX[i] + cx, wz = bedBZ[i] + cz, h = Math.min(terrainH(wx, wz), -6.3) + Math.sin(wx * 0.31) * Math.cos(wz * 0.27) * 0.25;
+    bedPos.setY(i, h);
+    cc.copy(c1).lerp(c2, clamp((-h - 6) / 20, 0, 1)).multiplyScalar(0.85 + hash(wx, wz) * 0.3);
+    colA.setXYZ(i, cc.r, cc.g, cc.b);
+  }
+  bedMesh.position.set(cx, 0, cz); bedPos.needsUpdate = true; colA.needsUpdate = true; bedGeo.computeVertexNormals();
 }
 /* horizonte: oceano distante */
 var farSea = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshBasicMaterial({ color: 0x2a86c0 }));
@@ -1545,7 +1633,9 @@ function makePS(max, add) {
   return S;
 }
 var PSA = makePS(2800, true), PSN = makePS(1600, false);
+var pfSkip = 0;
 function pf(S, x, y, z, vx, vy, vz, life, s0, s1, hex, a, grav, drag) {
+  if (MOBILE && (++pfSkip & 1)) return; /* no celular, metade das partículas */
   var i = S.head++ % S.max; tmpC.setHex(hex);
   S.pos[i * 3] = x; S.pos[i * 3 + 1] = y; S.pos[i * 3 + 2] = z;
   S.vx[i] = vx; S.vy[i] = vy; S.vz[i] = vz; S.life[i] = life; S.ml[i] = life; S.s0[i] = s0; S.s1[i] = s1;
@@ -2007,7 +2097,9 @@ var toonGrad = (function () {
   var d = new Uint8Array([80, 80, 92, 255, 140, 138, 150, 255, 190, 188, 196, 255, 225, 224, 228, 255]);
   var t = new THREE.DataTexture(d, 4, 1, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t;
 })();
+var REAL3D = true; /* visual realista em 3D: luz e sombra físicas, sem cel shading nem contorno de tinta */
 function toonify(root) {
+  if (REAL3D) return;
   root.traverse(function (o) {
     var m = o.material;
     if (!m || o.isSprite || o.isPoints || o.isLine || Array.isArray(m)) return;
@@ -2027,6 +2119,7 @@ function outlineMat(w) {
   outlineMats[k] = m; return m;
 }
 function addOutline(root, w, minR) {
+  if (REAL3D) return;
   var list = [];
   root.traverse(function (o) { if (o.isMesh && !o.userData.isOutline && !o.userData.noOutline && o.material && !o.material.transparent && o.geometry) list.push(o); });
   list.forEach(function (o) {
@@ -2038,11 +2131,11 @@ function addOutline(root, w, minR) {
 var _mkH = makeHuman, _mkF = makeFruit;
 makeHuman = function (o) {
   var r = _mkH(o); toonify(r.g); r.mats = [];
-  r.g.traverse(function (x) { if (x.isMesh && x.material && x.material.isMeshToonMaterial && r.mats.indexOf(x.material) < 0) r.mats.push(x.material); });
+  r.g.traverse(function (x) { if (x.isMesh && x.material && (x.material.isMeshToonMaterial || x.material.isMeshStandardMaterial) && x.material.emissive && r.mats.indexOf(x.material) < 0) r.mats.push(x.material); });
   addOutline(r.g, 0.022, 0.12); return r;
 };
 makeFruit = function (id) { var g = _mkF(id); toonify(g); addOutline(g, 0.03, 0.3); return g; };
-var SFX_P = { areia: 'ZZRRR!', fumaca: 'FUUUM!', chama: 'BOOM!', gelo: 'KRAAK!', raio: 'ZAAAP!', magma: 'DOOOM!', dragao: 'GRAAAH!', fenix: 'KIIIAA!', borracha: 'BOING!', lobo: 'AUUUU!', tigre: 'RAAAWR!', urso: 'GRROOAR!', aguia: 'KIIIAA!' };
+var SFX_P = { areia: 'ZZRRR!', fumaca: 'FUUUM!', chama: 'BOOM!', gelo: 'KRAAK!', raio: 'ZAAAP!', magma: 'DOOOM!', dragao: 'GRAAAH!', fenix: 'KIIIAA!', borracha: 'BOING!', lobo: 'AUUUU!', tigre: 'RAAAWR!', urso: 'GRROOAR!', aguia: 'KIIIAA!', portao: 'VUUUM!' };
 function speedLines(dur) {
   var d = document.getElementById('speedl');
   if (!d) {
@@ -2490,7 +2583,7 @@ function updForm(dt) {
   });
   P.breathT = Math.max(0, (P.breathT || 0) - dt);
   pch.body.visible = !(on && (id === 'dragao' || id === 'fenix' || id === 'gelo' || ZOAN[id]));
-  var ts = on ? (id === 'fenix' ? 1.28 : 1.0) : 1, s = pch.g.scale.x + (ts - pch.g.scale.x) * Math.min(1, dt * 6); pch.g.scale.setScalar(s);
+  var ts = on ? (id === 'fenix' ? 1.28 : 1.0) : 1, s = P.tp ? P.tp.sc * ts : pch.g.scale.x + (ts - pch.g.scale.x) * Math.min(1, dt * 6); pch.g.scale.setScalar(s);
   if (on && id === 'fenix' && P.hp < P.maxHp && !P.dead) P.hp = Math.min(P.maxHp, P.hp + P.maxHp * 0.05 * dt);
 }
 function castDragonPhoenix(id, a, mult) {
@@ -3018,6 +3111,37 @@ function lumpy(r, ridges, amp) {
   }
   geo.computeVertexNormals(); return geo;
 }
+/* fruta do Magma realista: rocha basáltica escura com rachaduras de lava incandescente (células de Voronoi) */
+var lavaRockTexes = null;
+function makeLavaRockTexes() {
+  if (lavaRockTexes) return lavaRockTexes;
+  var N = 256, pts = [], i, k;
+  for (i = 0; i < 26; i++) pts.push([Math.random() * N, Math.random() * N]);
+  var rc = document.createElement('canvas'), ec = document.createElement('canvas'), bc = document.createElement('canvas');
+  rc.width = rc.height = ec.width = ec.height = bc.width = bc.height = N;
+  var rg = rc.getContext('2d'), eg = ec.getContext('2d'), bg = bc.getContext('2d');
+  var ri = rg.createImageData(N, N), ei = eg.createImageData(N, N), bi = bg.createImageData(N, N);
+  for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) {
+    var d1 = 1e9, d2 = 1e9;
+    for (k = 0; k < pts.length; k++) for (var oy = -1; oy <= 1; oy++) for (var ox = -1; ox <= 1; ox++) {
+      var dx = x - pts[k][0] - ox * N, dy = y - pts[k][1] - oy * N, d = dx * dx + dy * dy;
+      if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
+    }
+    var edge = Math.sqrt(d2) - Math.sqrt(d1), crack = Math.max(0, 1 - edge / 5.5), glow = Math.max(0, 1 - edge / 14);
+    var n = (Math.sin(x * 0.31) * Math.cos(y * 0.27) + Math.sin((x + y) * 0.13)) * 0.5, j = (y * N + x) * 4;
+    var rock = 34 + n * 10 + Math.random() * 14;
+    ri.data[j] = rock + 8; ri.data[j + 1] = rock * 0.8; ri.data[j + 2] = rock * 0.7; ri.data[j + 3] = 255;
+    if (crack > 0) { ri.data[j] = 255; ri.data[j + 1] = 90 + crack * 150; ri.data[j + 2] = 20 + crack * 60; }
+    var e = Math.min(1, crack * 1.2 + glow * glow * 0.45);
+    ei.data[j] = 255 * e; ei.data[j + 1] = (70 + 170 * crack) * e; ei.data[j + 2] = 30 * crack * e; ei.data[j + 3] = 255;
+    var h = 150 + n * 40 + Math.random() * 30 - crack * 150;
+    bi.data[j] = bi.data[j + 1] = bi.data[j + 2] = Math.max(0, Math.min(255, h)); bi.data[j + 3] = 255;
+  }
+  rg.putImageData(ri, 0, 0); eg.putImageData(ei, 0, 0); bg.putImageData(bi, 0, 0);
+  function tx(cv) { var t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
+  lavaRockTexes = { map: tx(rc), em: tx(ec), bump: tx(bc) };
+  return lavaRockTexes;
+}
 function crackTex() {
   var cv = document.createElement('canvas'); cv.width = cv.height = 256; var g = cv.getContext('2d');
   g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256); g.lineCap = 'round';
@@ -3085,8 +3209,16 @@ function makeFruit(id) {
   } else if (id === 'prisma') {
     bm = new THREE.MeshStandardMaterial({ map: fruitTexCache[id], color: 0xffffff, roughness: 0.15, metalness: 0.3, emissive: 0xffe680, emissiveIntensity: 0.55, envMap: envTex, envMapIntensity: 1.4 });
     anims.push(function (t) { bm.emissiveIntensity = 0.5 + Math.sin(t * 4) * 0.2; });
+  } else if (id === 'portao') {
+    bm = new THREE.MeshStandardMaterial({ map: fruitTexCache[id], color: 0xffffff, roughness: 0.25, metalness: 0.2, emissive: 0x5a22c8, emissiveIntensity: 0.45 });
+    anims.push(function (t) { bm.emissiveIntensity = 0.4 + Math.sin(t * 3) * 0.15; });
   } else if (id === 'borracha' || ZOAN[id]) {
     bm = new THREE.MeshStandardMaterial({ map: fruitTexCache[id], color: 0xffffff, roughness: id === 'borracha' ? 0.3 : 0.7, emissive: F.col, emissiveIntensity: 0.18 });
+  } else if (id === 'magma') {
+    var LT = makeLavaRockTexes();
+    bm = new THREE.MeshStandardMaterial({ map: LT.map, color: 0x6e625c, roughness: 0.95, metalness: 0.05, emissive: 0xffffff, emissiveMap: LT.em, emissiveIntensity: 1.6, bumpMap: LT.bump, bumpScale: 2.4 });
+    bm.userData.keep = true;
+    anims.push(function (t) { bm.emissiveIntensity = 1.5 + Math.sin(t * 2.3) * 0.35 + Math.sin(t * 7.1) * 0.1; LT.em.offset.set(t * 0.004, t * 0.01); });
   } else {
     var ct = crackTex();
     bm = new THREE.MeshStandardMaterial({ map: fruitTexCache[id], color: 0xaa8878, roughness: 0.9, metalness: 0.1, emissive: 0xffffff, emissiveMap: ct, emissiveIntensity: 1.2, bumpMap: ct, bumpScale: -1.5 });
@@ -3186,6 +3318,10 @@ function makeFruit(id) {
     for (var pi2 = 0; pi2 < 12; pi2++) { var ps = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: rc[pi2 % rc.length], transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.9 })); ps.scale.setScalar(0.2); g.add(ps); pr.push({ s: ps, p: pi2 }); }
     anims.push(function (t) { pr.forEach(function (o) { var a = t * 2.2 + o.p * 0.52, r = 0.8 + Math.sin(t * 3 + o.p) * 0.1; o.s.position.set(Math.cos(a) * r, 0.2 + Math.sin(t * 2 + o.p) * 0.45, Math.sin(a) * r); }); });
     g.add(glowSprite(0xfff2a0, 4.0, 0.6));
+  } else if (id === 'portao') {
+    var gr1 = makeGate(0.55); gr1.position.set(0, 0.1, 0); gr1.scale.setScalar(1.6); g.add(gr1);
+    anims.push(function (t) { gr1.rotation.y = t * 1.3; gr1.userData.disc.rotation.z = -t * 3; });
+    g.add(glowSprite(0x9a5cff, 3.6, 0.5));
   } else if (id === 'borracha' || ZOAN[id]) {
     var orb = [];
     for (var oi = 0; oi < 10; oi++) { var os = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: F.col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.8 })); os.scale.setScalar(0.14); g.add(os); orb.push({ s: os, p: oi }); }
@@ -3196,6 +3332,14 @@ function makeFruit(id) {
     for (var r2 = 0; r2 < 8; r2++) { var rmsh = new THREE.Mesh(rg, rm); g.add(rmsh); rk.push({ m: rmsh, a: r2 * 0.785, h: (r2 % 3) * 0.2 - 0.1 }); }
     anims.push(function (t) { rk.forEach(function (o) { var a = o.a + t * 0.9; o.m.position.set(Math.cos(a) * 0.85, o.h + Math.sin(t * 2 + o.a) * 0.12, Math.sin(a) * 0.85); o.m.rotation.set(t * 2, t, 0); }); });
     g.add(glowSprite(0xff3b1f, 3.6, 0.55));
+    /* gotas de lava escorrendo e faíscas de calor subindo */
+    var drops = [], dg = new THREE.SphereGeometry(0.05, 8, 6), dmat = new THREE.MeshBasicMaterial({ color: 0xff8a2a });
+    for (var dq = 0; dq < 5; dq++) { var dm2 = new THREE.Mesh(dg, dmat); g.add(dm2); drops.push({ m: dm2, a: dq * 1.26, ph: dq * 0.37 }); }
+    var core = new THREE.Mesh(new THREE.SphereGeometry(0.62, 16, 12), addMat(0xff5a14, 0.18)); core.scale.y = 1.1; g.add(core);
+    anims.push(function (t) {
+      drops.forEach(function (o) { var k2 = (t * 0.6 + o.ph) % 1; o.m.position.set(Math.cos(o.a) * 0.32 * (1 - k2 * 0.4), -0.42 - k2 * 0.9, Math.sin(o.a) * 0.32 * (1 - k2 * 0.4)); o.m.scale.setScalar(1 - k2 * 0.7); });
+      core.material.opacity = 0.14 + Math.sin(t * 3) * 0.06;
+    });
   }
   var beam = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.45, 40, 8, 1, true), new THREE.MeshBasicMaterial({ color: F.col, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
   /* sem feixe de luz */
@@ -4564,7 +4708,7 @@ function die() {
   setTimeout(function () { dm.style.display = 'none'; }, 3000);
   setTimeout(function () {
     if (P.boat) { P.boat = false; }
-    P.x = SPAWN.x; P.z = SPAWN.z; P.y = SPAWN.y; P.vx = P.vz = P.vy = 0; P.hp = P.maxHp; P.dead = false; P.mode = 0; P.inv = 1.5; P.swing = null; P.boost = null;
+    P.x = SPAWN.x; P.z = SPAWN.z; P.y = SPAWN.y; P.vx = P.vz = P.vy = 0; P.hp = P.maxHp; P.dead = false; P.mode = 0; P.inv = 1.5; P.swing = null; P.boost = null; P.lavaHands = 0;
     glowChar(pch, 0x000000, 0); $('fade').style.opacity = 0;
   }, 3000);
 }
@@ -4579,6 +4723,16 @@ function nearestEnemy(x, z, maxD, dirx, dirz, cone) {
   return best;
 }
 function camFwd() { return { x: -Math.sin(yaw), z: -Math.cos(yaw) }; }
+/* mira dos poderes: segue o centro da tela (a mira). O raio sai da câmera, passa pelo personagem e acha o ponto no chão/mar ou a 70 m */
+function aimCross() {
+  var o = camera.position, f = new THREE.Vector3(); camera.getWorldDirection(f);
+  var px = o.x + f.x * (camDist + 70), pz = o.z + f.z * (camDist + 70);
+  for (var st = camDist + 2; st <= camDist + 70; st += 1.5) { var x = o.x + f.x * st, y = o.y + f.y * st, z = o.z + f.z * st; if (y <= Math.max(groundH(x, z), 0)) { px = x; pz = z; break; } }
+  var dx = px - P.x, dz = pz - P.z, d = Math.hypot(dx, dz);
+  if (d < 1.5) { var cf = camFwd(); dx = cf.x; dz = cf.z; d = 1; }
+  dx /= d; dz /= d;
+  return { x: dx, z: dz, t: nearestEnemy(P.x, P.z, 45, dx, dz, 0.985), px: px, pz: pz, dist: d };
+}
 function aimDir() {
   var f = camFwd(), t = nearestEnemy(P.x, P.z, 30, f.x, f.z, 0.5);
   if (t) { var dx = t.x - P.x, dz = t.z - P.z, d = Math.hypot(dx, dz) || 1; return { x: dx / d, z: dz / d, t: t }; }
@@ -4587,6 +4741,7 @@ function aimDir() {
 }
 function doAttack() {
   if (P.dead || P.boat || P.cd > 0 || P.swing) return;
+  if (P.inWater) return;
   var s = curSword(), a = aimDir();
   P.face = Math.atan2(a.x, a.z);
   P.chainT = (P.chainT || 0) > T ? P.chainT : 0; P.chain = (P.chainT > T ? (P.chain || 0) : 0) + 1;
@@ -4974,6 +5129,7 @@ function punchCombo(a, col, dm) {
   }, n * ms + 120);
 }
 function swordSpecial() {
+  if (P.inWater) { waterNoWeapons(); return; }
   if (P.dead || P.boat || P.swing || P.scd > 0) return;
   var s = curSword(), id = s.id, a = aimDir(), arm = P.hArm > 0, col = arm ? 0xff1a38 : s.col, dm = swordDmg(), x = P.x, z = P.z, y = P.y, i, k;
   P.face = Math.atan2(a.x, a.z); P.scd = P.scdMax = 8; P.combat = 6; P.cd = 0.4;
@@ -5022,7 +5178,7 @@ function swordSpecial() {
 }
 function powerCd(id) { return FRUITS[id].cd * 0.55 * (P.mode > 0 ? 0.5 : 1); }
 /* ===== polimento visual dos poderes: runa no chão, hélice de energia, brilho, rastro de luz ===== */
-var RUNE_TEX = null, FSEC = { areia: 0xfff0b0, fumaca: 0xffffff, chama: 0xffe36a, gelo: 0xffffff, raio: 0xffffff, magma: 0xffd060, dragao: 0xbfffe8, fenix: 0xffe14a, borracha: 0xffd0e6, lobo: 0xe8f0ff, tigre: 0xffd27a, urso: 0xe0b080, aguia: 0xfff0c8 };
+var RUNE_TEX = null, FSEC = { areia: 0xfff0b0, fumaca: 0xffffff, chama: 0xffe36a, gelo: 0xffffff, raio: 0xffffff, magma: 0xffd060, dragao: 0xbfffe8, fenix: 0xffe14a, borracha: 0xffd0e6, lobo: 0xe8f0ff, tigre: 0xffd27a, urso: 0xe0b080, aguia: 0xfff0c8, portao: 0xe0c8ff };
 function runeTex() {
   if (RUNE_TEX) return RUNE_TEX;
   var cv = document.createElement('canvas'); cv.width = cv.height = 256; var g = cv.getContext('2d'), i;
@@ -5087,7 +5243,7 @@ function updIce(dt) {
     if (p.t >= p.life) { scene.remove(p.m); icePatches.splice(i, 1); }
   }
   /* mar congelado: some a água por completo enquanto a camada está inteira; volta quando o gelo derrete */
-  { var gp0 = null; for (i = 0; i < icePatches.length; i++) if (icePatches[i].glacier) gp0 = icePatches[i]; sea.visible = !(glHide && gp0 && gp0.s >= 0.9); }
+  { var gp0 = null; for (i = 0; i < icePatches.length; i++) if (icePatches[i].glacier) gp0 = icePatches[i]; sea.visible = !map3.on && !(glHide && gp0 && gp0.s >= 0.9); }
   /* quem tem a Fruta do Gelo congela a água por onde passa */
   if (save.act === 'gelo' && hasFruit() && !P.dead && !P.boat && P.y < 1.8 && terrainH(P.x, P.z) < 0.3) {
     iceTrailT -= dt;
@@ -5117,6 +5273,7 @@ function glacierTexture() {
   var tx = new THREE.CanvasTexture(cv); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(70, 70); return tx;
 }
 function glacialStrike() {
+  if (P.diving) { toast('Debaixo da água o poder da fruta não funciona', 1600); return; }
   try { glacialStrike0(); } catch (er) { toast('Erro no Golpe Glacial: ' + (er && er.message), 6000); }
 }
 function glacialStrike0() {
@@ -5227,15 +5384,49 @@ function updZones(dt) {
     }
   }
 }
+/* na água: o personagem guarda todas as armas (espada, punho, fruta). Na terra a espada volta, e a fruta volta se foi a água que a tirou */
+function enterWater() {
+  P.inWater = true;
+  if (hasFruit()) { P.waterAct = save.act; save.lastAct = save.act; save.act = null; if (P.mode > 0) { P.mode = 0; P.en = 0; P.phFly = false; glowChar(pch, 0x000000, 0); } }
+  if ((P.waterTipT || 0) < T) { P.waterTipT = T + 20; toast('Na água o personagem guarda as armas e a fruta', 2200); }
+}
+function exitWater() {
+  P.inWater = false;
+  if (P.waterAct && save.fruits[P.waterAct] && !save.act) save.act = P.waterAct;
+  P.waterAct = null;
+}
+function waterNoWeapons() { if ((P.waterMsgT || 0) < T) { P.waterMsgT = T + 2.5; toast('Na água não dá para usar armas', 1400); } }
+/* Q: equipa / guarda a fruta. Equipada, o clique usa o poder; guardada, o clique ataca com a espada (e dá para nadar) */
+function toggleFruitEquip() {
+  if (P.dead || P.boat) return;
+  if (P.inWater) { waterNoWeapons(); return; }
+  if (hasFruit()) {
+    save.lastAct = save.act; var gc = FRUITS[save.act].col; save.act = null;
+    if (P.mode > 0) { P.mode = 0; P.en = 0; P.phFly = false; glowChar(pch, 0x000000, 0); }
+    ringFx(P.x, P.y + 0.2, P.z, 2.2, gc, 0.3); toast('Fruta guardada: o clique ataca com a espada', 1800);
+  } else {
+    if (P.diving) { toast('Debaixo da água o poder da fruta não funciona', 1600); return; }
+    var owned = FRUIT_IDS.filter(function (k) { return save.fruits[k]; });
+    if (!owned.length) { toast('Você ainda não tem fruta. Procure pelas ilhas!', 2000); return; }
+    save.act = (save.lastAct && save.fruits[save.lastAct]) ? save.lastAct : owned[0];
+    var ec = FRUITS[save.act].col; ringFx(P.x, P.y + 0.2, P.z, 2.6, ec, 0.4); burst(PSA, P.x, P.y + 1.2, P.z, 24, 4, ec, 0.5, 0.5, 0, 1);
+    toast(FRUITS[save.act].n + ' equipada: o clique usa o poder (Q guarda)', 2200);
+  }
+  sfx('coin'); doSave();
+}
+function primaryAttack() { if (P.inWater) { waterNoWeapons(); return; } if (hasFruit()) castPower(); else doAttack(); }
 function castPower() {
   if (P.dead || P.boat) return;
+  if (P.inWater) { waterNoWeapons(); return; }
+  if (P.diving) { toast('Debaixo da água o poder da fruta não funciona', 1600); return; }
   if (!hasFruit()) { toast('Encontre uma fruta e escolha na bolsa (I)'); return; }
   if (P.pcd > 0) return;
   if (save.act === 'dragao' && !(P.mode > 0)) { toast('O fogo e o rugido são do Dragão: aperte F para se transformar'); return; }
-  var id = save.act, F = FRUITS[id], lvl = save.fruits[id], mult = 1 + 0.15 * (lvl - 1), a = aimDir(), i, e;
+  var id = save.act, F = FRUITS[id], lvl = save.fruits[id], mult = 1 + 0.15 * (lvl - 1), a = aimCross(), i, e;
   P.face = Math.atan2(a.x, a.z); P.pcd = P.pcdMax = powerCd(id); P.combat = 6; shout(F.pw);
   P.swing = { t: 0, dur: 0.3, hit: true, dx: a.x, dz: a.z, power: true };
   var cx = P.x, cz = P.z, cy = P.y;
+  if (id === 'portao') { P.swing = null; castGateAim(a); return; }
   try { powerPolish(id, a, cx, cy, cz, F); } catch (er) {}
   if (id === 'dragao' || id === 'fenix') { castDragonPhoenix(id, a, mult); return; }
   if (id === 'gelo' && P.mode > 0) { castIceBreath(a, mult); return; }
@@ -5250,14 +5441,7 @@ function castPower() {
     for (i = 0; i < 70; i++) pf(PSN, cx + a.x * Math.random() * 11, cy + 0.6 + Math.random() * 1.4, cz + a.z * Math.random() * 11, (Math.random() - 0.5) * 2, 1 + Math.random(), (Math.random() - 0.5) * 2, 0.9, 1.2, 2.6, Math.random() < 0.5 ? 0xb9bfcc : 0x8c93a2, 0.8, 0, 1);
     sfx('smoke');
   } else if (id === 'chama') {
-    var m = new THREE.Group();
-    m.add(new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfff2b0 })));
-    m.add(new THREE.Mesh(new THREE.SphereGeometry(0.75, 16, 12), addMat(0xff7a1a, 0.55)));
-    m.add(new THREE.Mesh(new THREE.SphereGeometry(1.05, 14, 10), addMat(0xff3a00, 0.25)));
-    m.add(glowSprite(0xff6a1a, 5.5, 0.8));
-    m.position.set(cx + a.x * 1.2, cy + 1.4, cz + a.z * 1.2); scene.add(m);
-    projs.push({ mesh: m, x: m.position.x, y: m.position.y, z: m.position.z, vx: a.x * 30, vz: a.z * 30, life: 1.7, dmg: 44 * mult, t: a.t });
-    sfx('fire');
+    castFireball(a, mult);
   } else if (id === 'gelo') {
     for (i = 0; i < 16; i++) { var aa = i / 16 * 6.283, rr = 3 + (i % 3) * 2.2; spikeFx(cx + Math.cos(aa) * rr, groundH(cx + Math.cos(aa) * rr, cz + Math.sin(aa) * rr), cz + Math.sin(aa) * rr, 0x9be8ff); }
     discFx(cx, cy, cz, 9, 0x9be8ff, 0.6);
@@ -5265,7 +5449,7 @@ function castPower() {
     for (i = 0; i < enemies.length; i++) { e = enemies[i]; if (e.dead) continue; if (Math.hypot(e.x - cx, e.z - cz) > 9 + e.r) continue; dmgEnemy(e, 30 * mult, { freeze: 2.5, col: F.col, power: true }); }
     sfx('ice');
   } else if (id === 'raio') {
-    var targets = enemies.filter(function (q) { return !q.dead && Math.hypot(q.x - cx, q.z - cz) < 24; }).sort(function (q1, q2) { return Math.hypot(q1.x - cx, q1.z - cz) - Math.hypot(q2.x - cx, q2.z - cz); }).slice(0, lvl > 2 ? 5 : 4);
+    var targets = enemies.filter(function (q) { var qd = Math.hypot(q.x - cx, q.z - cz); return !q.dead && qd < 24 && (qd < 2 || ((q.x - cx) * a.x + (q.z - cz) * a.z) / qd > 0.55); }).sort(function (q1, q2) { return Math.hypot(q1.x - cx, q1.z - cz) - Math.hypot(q2.x - cx, q2.z - cz); }).slice(0, lvl > 2 ? 5 : 4);
     if (!targets.length) boltFx(cx + a.x * 9, groundH(cx + a.x * 9, cz + a.z * 9), cz + a.z * 9);
     targets.forEach(function (q) { boltFx(q.x, q.y, q.z); dmgEnemy(q, 38 * mult, { stun: 1.2, col: F.col, power: true }); });
     shake = Math.max(shake, 0.3); sfx('thunder');
@@ -5285,18 +5469,595 @@ function castPower() {
     moveXZ(P, a.x * 6, a.z * 6, 0.45, true); P.inv = Math.max(P.inv, 0.35);
     shake = Math.max(shake, 0.25); sfx('thunder');
   } else if (id === 'magma') {
-    var mx = cx + a.x * 5, mz = cz + a.z * 5, my = groundH(mx, mz);
-    discFx(mx, my, mz, 9, 0xff4a14, 1.8);
-    for (i = 0; i < 140; i++) pf(PSA, mx + (Math.random() - 0.5) * 6, my + 0.4, mz + (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 10, 6 + Math.random() * 12, (Math.random() - 0.5) * 10, 1 + Math.random() * 0.6, 0.8, 0.2, Math.random() < 0.5 ? 0xff4a14 : 0xffb040, 0.95, 18, 0.3);
-    for (i = 0; i < enemies.length; i++) { e = enemies[i]; if (e.dead) continue; var qx = e.x - mx, qz = e.z - mz, qd = Math.hypot(qx, qz); if (qd > 9 + e.r) continue; dmgEnemy(e, 72 * mult, { burn: 4, kx: qx / (qd || 1) * 9, kz: qz / (qd || 1) * 9, col: F.col, power: true }); }
-    shake = Math.max(shake, 0.6); sfx('magma');
+    castMagma(a, mult, F); return;
   }
+  var mx = cx + a.x * 5, mz = cz + a.z * 5, my = groundH(mx, mz);
   powerVfx(id, a, cx, cy, cz, mx, mz, my);
   if (id === 'areia') spawnZone('areia', cx + a.x * 7, cz + a.z * 7, mult);
   else if (id === 'fumaca') spawnZone('fumaca', cx + a.x * 6, cz + a.z * 6, mult);
   else if (id === 'gelo') spawnZone('gelo', cx, cz, mult);
   else if (id === 'raio') spawnZone('raio', cx + a.x * 8, cz + a.z * 8, mult);
-  else if (id === 'magma') spawnZone('magma', mx, mz, mult);
+}
+/* ===== Fruta do Magma: punho gigante de lava, gêiseres, chuva de meteoros e rastro de lava ===== */
+var magmaShots = [], magmaPools = [], magmaTrailT = 0;
+function lavaMat() { return new THREE.MeshStandardMaterial({ color: 0x3a1408, emissive: 0xff4a10, emissiveIntensity: 1.3, roughness: 0.6, flatShading: true }); }
+function makeMagmaFist() {
+  var g = new THREE.Group(), lm = lavaMat(), rock = new THREE.MeshStandardMaterial({ color: 0x2a1a14, emissive: 0x501000, emissiveIntensity: 0.6, roughness: 0.9, flatShading: true });
+  var palm = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.3, 1.5), lm); g.add(palm);
+  for (var k = 0; k < 4; k++) { var kn = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.42, 0.55), k % 2 ? rock : lm); kn.position.set(-0.54 + k * 0.36, 0.3, 0.9); g.add(kn); }
+  var th = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.5, 0.7), rock); th.position.set(0.85, -0.2, 0.45); g.add(th);
+  var wr = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.75, 1.0, 8), rock); wr.rotation.x = Math.PI / 2; wr.position.z = -1.1; g.add(wr);
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(1.7, 14, 10), addMat(0xff5a1a, 0.28)));
+  g.add(glowSprite(0xff6a1a, 8, 0.9));
+  return g;
+}
+function makeMeteor() {
+  var g = new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.9, 1), lavaMat()));
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(1.3, 12, 8), addMat(0xff6a1a, 0.35)));
+  g.add(glowSprite(0xff7a2a, 6, 0.9));
+  return g;
+}
+function magmaTarget(a, mn, mx) {
+  var tx = a.px, tz = a.pz, d = a.dist || 20;
+  if (a.t) { tx = a.t.x; tz = a.t.z; d = Math.hypot(tx - P.x, tz - P.z); }
+  if (d > mx || d < mn || tx === undefined) { var dd = clamp(d || mx, mn, mx); tx = P.x + a.x * dd; tz = P.z + a.z * dd; d = dd; }
+  return { x: tx, z: tz, d: d };
+}
+function castMagma(a, mult, F) {
+  /* Poder 1: Chuva de Meteoros na mira (Modo Elemental: Erupção Vulcânica, mais meteoros e área maior) */
+  var tg = magmaTarget(a, 6, 34), big = P.mode > 0, n = big ? 11 : 6, spread = big ? 8 : 5;
+  for (var k = 0; k < n; k++) {
+    var an = Math.random() * 6.283, rr = k === 0 ? 0 : 1.5 + Math.random() * spread, mx = tg.x + Math.cos(an) * rr, mz = tg.z + Math.sin(an) * rr, m = makeMeteor();
+    m.position.set(mx + 8, P.y + 38 + k * 3.5, mz - 6); scene.add(m);
+    magmaShots.push({ kind: 'meteor', mesh: m, x: mx + 8, y: m.position.y, z: mz - 6, tx: mx, tz: mz, life: 3.5, mult: mult, last: k === n - 1 });
+  }
+  ringFx(tg.x, Math.max(groundH(tg.x, tg.z), 0) + 0.3, tg.z, spread + 2, 0xff5a1a, 1.2);
+  pillarFx(P.x, P.y, P.z, 1.2, 12, 0xff5a1a, 0.6); screenFlash(0xff4a10, big ? 0.22 : 0.12); shake = Math.max(shake, 0.3); sfx('magma');
+  if (big) toast('Erupção Vulcânica!', 1400);
+}
+function magmaStomp(mult) {
+  /* Poder 2: pisa no chão, onda de choque e um anel de lava em volta do personagem */
+  var cx = P.x, cz = P.z, gy = P.y, R = P.mode > 0 ? 8 : 6.5;
+  P.vy = Math.min(P.vy, -6); P.inv = Math.max(P.inv, 0.5);
+  magmaShots.push({ kind: 'wave', x: cx, y: gy, z: cz, r: 0.5, max: R + 3.5, mult: mult, hit: [], mesh: null });
+  var ring = new THREE.Mesh(new THREE.RingGeometry(R - 1.3, R + 1.3, 48), new THREE.MeshBasicMaterial({ color: 0xff5a14, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }));
+  ring.rotation.x = -Math.PI / 2; ring.position.set(cx, gy + 0.08, cz); scene.add(ring);
+  magmaPools.push({ mesh: ring, x: cx, z: cz, life: P.mode > 0 ? 7 : 5, tick: 0.2, rIn: R - 1.3, rOut: R + 1.3, dmg: 14 });
+  for (var k = 0; k < 18; k++) {
+    var an = k / 18 * 6.283, px = cx + Math.cos(an) * R, pz = cz + Math.sin(an) * R;
+    for (var j = 0; j < 6; j++) pf(PSA, px, gy + 0.3, pz, (Math.random() - 0.5) * 3, 6 + Math.random() * 9, (Math.random() - 0.5) * 3, 1, 0.7, 0.2, Math.random() < 0.5 ? 0xff4a14 : 0xffc060, 0.95, 18, 0.3);
+    if (k % 3 === 0) pillarFx(px, gy, pz, 0.8, 7, 0xff6a1a, 0.6);
+  }
+  discFx(cx, gy + 0.1, cz, 3, 0xffb040, 0.5); ringFx(cx, gy + 0.3, cz, 3.5, 0xffffff, 0.35);
+  for (k = 0; k < 40; k++) pf(PSN, cx + (Math.random() - 0.5) * 4, gy + 0.5, cz + (Math.random() - 0.5) * 4, (Math.random() - 0.5) * 6, 1 + Math.random() * 2, (Math.random() - 0.5) * 6, 1.6, 1.2, 3.5, 0x3a2a22, 0.5, 0, 0.5);
+  shake = Math.max(shake, 0.6); screenFlash(0xff5a1a, 0.15); sfx('magma');
+}
+var lavaHandFx = null;
+function magmaPunch(a, mult) {
+  /* Poder 3: mãos cobertas de lava, soco em cone na frente e um punho gigante de lava até a mira */
+  P.lavaHands = 6; P.boost = { t: 0.16, vx: a.x * 26, vz: a.z * 26 };
+  var cx = P.x, cz = P.z, cy = P.y, i, e;
+  for (i = 0; i < enemies.length; i++) {
+    e = enemies[i]; if (e.dead) continue;
+    var dx = e.x - cx, dz = e.z - cz, d = Math.hypot(dx, dz);
+    if (d > 5 + e.r || (d > 1 && (dx * a.x + dz * a.z) / d < 0.45)) continue;
+    dmgEnemy(e, 75 * mult, { burn: 4, kx: a.x * 12, kz: a.z * 12, col: 0xff3b1f, power: true, sfx: 'SOCO DE MAGMA!' });
+  }
+  for (i = 0; i < 60; i++) { var an = Math.atan2(a.x, a.z) + (Math.random() - 0.5) * 0.9, sp = 8 + Math.random() * 12; pf(PSA, cx + a.x * 1.4, cy + 1.3, cz + a.z * 1.4, Math.sin(an) * sp, Math.random() * 4, Math.cos(an) * sp, 0.5 + Math.random() * 0.3, 0.8, 0.3, Math.random() < 0.5 ? 0xff4a14 : 0xffc060, 0.95, 6, 0.4); }
+  ringFx(cx + a.x * 2.5, cy + 1.3, cz + a.z * 2.5, 2.6, 0xffb040, 0.3);
+  var tg = magmaTarget(a, 6, 20), fist = makeMagmaFist(), sx = cx + a.x * 1.4, sz = cz + a.z * 1.4, sy = cy + 1.5;
+  fist.position.set(sx, sy, sz); fist.rotation.y = Math.atan2(tg.x - sx, tg.z - sz); scene.add(fist);
+  magmaShots.push({ kind: 'fist', mesh: fist, sx: sx, sy: sy, sz: sz, tx: tg.x, tz: tg.z, k: 0, dur: Math.max(0.3, tg.d / 40), mult: mult * 0.8, x: sx, y: sy, z: sz });
+  shake = Math.max(shake, 0.35); sfx('fire');
+}
+function updLavaHands(dt) {
+  if (!lavaHandFx) {
+    lavaHandFx = [pch.armR.hand, pch.armL.hand].map(function (h) {
+      var g = new THREE.Group();
+      var core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 1), lavaMat()); g.add(core);
+      g.add(new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 8), addMat(0xff5a14, 0.45)));
+      g.add(glowSprite(0xff6a1a, 1.6, 0.8));
+      g.visible = false; h.add(g); return g;
+    });
+  }
+  P.lavaHands = Math.max(0, (P.lavaHands || 0) - dt);
+  var on = P.lavaHands > 0 && save.act === 'magma' && !P.inWater && !P.dead;
+  for (var i = 0; i < 2; i++) {
+    var g = lavaHandFx[i]; g.visible = on;
+    if (!on) continue;
+    g.scale.setScalar(0.9 + Math.sin(T * 12 + i) * 0.12);
+    if (Math.random() < dt * 14) { var wp = g.getWorldPosition(new THREE.Vector3()); pf(PSA, wp.x, wp.y, wp.z, (Math.random() - 0.5), -0.5 - Math.random() * 2, (Math.random() - 0.5), 0.5, 0.35, 0.1, Math.random() < 0.5 ? 0xff4a14 : 0xffc060, 0.95, -4, 0.3); }
+  }
+}
+/* ===== Fruta da Chama: bola de fogo gigante guiada pela mira e expansão de chamas ===== */
+var fireBalls = [];
+function makeFireball() {
+  var g = new THREE.Group(), layers = [];
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(0.9, 18, 14), new THREE.MeshBasicMaterial({ color: 0xfff6c8 })));
+  [[1.5, 0xffb030, 0.6], [2.1, 0xff6a10, 0.4], [2.8, 0xff3a00, 0.22]].forEach(function (L) { var m = new THREE.Mesh(new THREE.IcosahedronGeometry(L[0], 2), addMat(L[1], L[2])); g.add(m); layers.push(m); });
+  g.add(glowSprite(0xff6a1a, 13, 0.85));
+  g.userData.layers = layers; return g;
+}
+function castFireball(a, mult) {
+  var m = makeFireball(), sx = P.x + a.x * 2, sz = P.z + a.z * 2, sy = P.y + 2.4;
+  m.position.set(sx, sy, sz); m.scale.setScalar(0.3); scene.add(m);
+  fireBalls.push({ mesh: m, x: sx, y: sy, z: sz, vx: a.x * 24, vy: 0, vz: a.z * 24, life: 4.5, age: 0, mult: mult });
+  ringFx(P.x, P.y + 1.4, P.z, 3, 0xff8a2a, 0.35); sfx('fire');
+}
+function fireballBoom(q) {
+  var x = q.x, z = q.z, gy = Math.max(groundH(x, z), 0), R = P.mode > 0 ? 11 : 8.5, dm = 95 * q.mult, i;
+  for (i = 0; i < enemies.length; i++) { var e = enemies[i]; if (e.dead) continue; var dx = e.x - x, dz = e.z - z, d = Math.hypot(dx, dz); if (d > R + e.r) continue; dmgEnemy(e, dm * (1 - 0.35 * d / (R + e.r)), { burn: 5, kx: dx / (d || 1) * 10, kz: dz / (d || 1) * 10, col: 0xff6a1a, power: true, sfx: 'BOOOM!' }); }
+  discFx(x, gy + 0.1, z, R, 0xff6a14, 1.2); ringFx(x, gy + 0.3, z, R * 1.15, 0xffc040, 0.55); ringFx(x, gy + 0.6, z, R * 0.6, 0xffffff, 0.3);
+  pillarFx(x, gy, z, 2.6, 14, 0xff7a1a, 0.7);
+  var sh = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), addMat(0xff8a20, 0.55)); sh.position.set(x, gy + 1, z);
+  addFx(sh, 0.55, function (mm, k) { mm.scale.setScalar(1 + (R - 1) * (1 - Math.pow(1 - k, 3))); mm.material.opacity = 0.55 * (1 - k); });
+  for (i = 0; i < 80; i++) pf(PSA, x + (Math.random() - 0.5) * 3, gy + 1 + Math.random() * 2, z + (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 18, 3 + Math.random() * 12, (Math.random() - 0.5) * 18, 0.7 + Math.random() * 0.4, 0.9, 0.2, Math.random() < 0.6 ? 0xff4a08 : 0xffa030, 0.85, 10, 0.5);
+  for (i = 0; i < 30; i++) pf(PSN, x + (Math.random() - 0.5) * R, gy + 1.5, z + (Math.random() - 0.5) * R, (Math.random() - 0.5) * 2, 2 + Math.random() * 3, (Math.random() - 0.5) * 2, 2.2, 1.6, 4.5, 0x2a2220, 0.5, 0, 0.5);
+  if (gy > -0.2) spawnZone('chama', x, z, q.mult);
+  screenFlash(0xff6a1a, 0.18); shake = Math.max(shake, 0.6); sfx('fire');
+}
+function updFireballs(dt) {
+  for (var i = fireBalls.length - 1; i >= 0; i--) {
+    var q = fireBalls[i], done = false; q.age += dt; q.life -= dt;
+    /* segue a mira em tempo real: aponte a câmera e a bola vai atrás */
+    var a = aimCross(), tx = a.px, tz = a.pz;
+    if (a.t && Math.hypot(a.t.x - a.px, a.t.z - a.pz) < 6) { tx = a.t.x; tz = a.t.z; }
+    var pdx = tx - P.x, pdz = tz - P.z, pd = Math.hypot(pdx, pdz); if (pd < 12) { tx = P.x + a.x * 12; tz = P.z + a.z * 12; } /* mira no chão perto: a bola vai pelo menos 12 m */
+    var ty = Math.max(groundH(tx, tz), 0) + 1.2, dx = tx - q.x, dz = tz - q.z, dh = Math.hypot(dx, dz) || 1;
+    var sp = 26, wantY = ty + Math.min(4, dh * 0.12), dy = wantY - q.y;
+    var k = Math.min(1, dt * 3.5);
+    q.vx += (dx / dh * sp - q.vx) * k; q.vz += (dz / dh * sp - q.vz) * k; q.vy += (dy * 2.5 - q.vy) * k;
+    q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
+    var m = q.mesh, sc = Math.min(1, 0.3 + q.age * 3) * (P.mode > 0 ? 1.35 : 1);
+    m.position.set(q.x, q.y, q.z); m.scale.setScalar(sc);
+    m.userData.layers.forEach(function (L, li) { L.rotation.y += dt * (2 + li); L.rotation.x += dt * (1.3 + li * 0.7); L.scale.setScalar(1 + Math.sin(T * 14 + li * 2) * 0.08); });
+    for (var pp = 0; pp < 4; pp++) pf(PSA, q.x + (Math.random() - 0.5) * 2 * sc, q.y + (Math.random() - 0.5) * 2 * sc, q.z + (Math.random() - 0.5) * 2 * sc, -q.vx * 0.15 + (Math.random() - 0.5) * 2, 1 + Math.random() * 2, -q.vz * 0.15 + (Math.random() - 0.5) * 2, 0.6, 1.4 * sc, 0.2, Math.random() < 0.5 ? 0xff6a10 : 0xffc040, 0.9, -2, 0.3);
+    for (var ek = 0; ek < enemies.length && !done; ek++) { var e = enemies[ek]; if (!e.dead && Math.hypot(e.x - q.x, e.z - q.z) < 2.2 * sc + e.r && Math.abs((e.y || 0) + 1 - q.y) < 3.5) done = true; }
+    if (!done && q.age > 0.35 && (dh < 1.6 || q.y < Math.max(terrainH(q.x, q.z), 0) + 0.4)) done = true;
+    if (q.life <= 0) done = true;
+    if (done) { fireballBoom(q); scene.remove(m); fireBalls.splice(i, 1); }
+  }
+}
+/* ===== Fogo realista: partículas com formato de labareda que tremulam, mudam de cor (branco > laranja > vermelho) e viram fumaça ===== */
+var FIRE = (function () {
+  var max = MOBILE ? 650 : 2200, geo = new THREE.BufferGeometry();
+  var F = { max: max, head: 0, pos: new Float32Array(max * 3), siz: new Float32Array(max), lf: new Float32Array(max), sd: new Float32Array(max), geo: geo };
+  ['vx', 'vy', 'vz', 'age', 'ml', 's0', 's1', 'up', 'l0'].forEach(function (k) { F[k] = new Float32Array(max); });
+  for (var i = 0; i < max; i++) { F.sd[i] = Math.random(); F.lf[i] = 1; }
+  geo.setAttribute('position', new THREE.BufferAttribute(F.pos, 3));
+  geo.setAttribute('fsize', new THREE.BufferAttribute(F.siz, 1));
+  geo.setAttribute('flife', new THREE.BufferAttribute(F.lf, 1));
+  geo.setAttribute('fseed', new THREE.BufferAttribute(F.sd, 1));
+  var vs = 'attribute float fsize; attribute float flife; attribute float fseed; uniform float uScale; varying float vL; varying float vS; varying float vN;' +
+    'void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vL = flife; vS = fseed; vN = smoothstep(1.5, 5.0 + fsize, -mv.z); gl_PointSize = flife >= 1.0 ? 0.0 : fsize * uScale / max(0.1, -mv.z); gl_Position = projectionMatrix * mv; }';
+  var fs = 'uniform float uTime; varying float vL; varying float vS; varying float vN;' +
+    'void main(){ vec2 c = gl_PointCoord - 0.5; c.y = -c.y; float t = uTime * 8.0 + vS * 40.0;' +
+    ' float smoke = smoothstep(0.62, 0.8, vL);' +
+    /* labareda: mais larga embaixo e fina em cima, com a borda ondulando */
+    ' float sx = mix(mix(1.2, 2.7, clamp(c.y + 0.5, 0.0, 1.0)), 1.0, smoke); c.x += sin(c.y * 9.0 + t) * 0.05 * (0.5 + c.y) * (1.0 - smoke);' +
+    ' float d = length(vec2(c.x * sx, (c.y + 0.06) * 0.95));' +
+    ' d += (sin(c.x * 17.0 + t * 1.3) * sin(c.y * 13.0 - t * 1.7)) * 0.045;' +
+    ' float m = smoothstep(0.46, 0.1, d) * smoothstep(0.5, 0.36, max(abs(c.x), abs(c.y))); if (m <= 0.0) discard;' +
+    ' float core = smoothstep(0.32, 0.0, d) * (1.0 - smoothstep(0.1, 0.5, vL));' +
+    ' vec3 hot = mix(vec3(1.0, 0.93, 0.62), vec3(1.0, 0.52, 0.1), smoothstep(0.05, 0.3, vL));' +
+    ' hot = mix(hot, vec3(0.85, 0.16, 0.02), smoothstep(0.3, 0.6, vL)); hot = mix(hot, vec3(1.0, 0.98, 0.85), core * 0.7);' +
+    ' float fade = smoothstep(1.0, 0.82, vL) * smoothstep(0.0, 0.04, vL) * vN;' +
+    ' vec3 smk = vec3(0.13, 0.11, 0.1);' +
+    /* fogo: brilha (soma luz) e cobre um pouco o fundo; fumaça: escura e opaca */
+    ' float aF = m * fade * (1.0 - smoke) * (1.0 - 0.55 * smoothstep(0.3, 0.62, vL)); float aS = m * fade * smoke * 0.32;' +
+    ' vec3 col = hot * aF * (1.0 + core * 0.8) + smk * aS;' +
+    ' gl_FragColor = vec4(col, aF * 0.75 + aS); }';
+  F.mat = new THREE.ShaderMaterial({ uniforms: { uScale: { value: 700 }, uTime: { value: 0 } }, vertexShader: vs, fragmentShader: fs, transparent: true, depthWrite: false,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation });
+  var pts = new THREE.Points(geo, F.mat); pts.frustumCulled = false; pts.renderOrder = 5; scene.add(pts);
+  return F;
+})();
+/* solta uma labareda: up = força que sobe (o ar quente), l0 = começa já mais velha (0.65 = só fumaça) */
+function fireP(x, y, z, vx, vy, vz, life, s0, s1, up, l0) {
+  var F = FIRE, i = F.head++ % F.max;
+  F.pos[i * 3] = x; F.pos[i * 3 + 1] = y; F.pos[i * 3 + 2] = z;
+  F.vx[i] = vx; F.vy[i] = vy; F.vz[i] = vz; F.age[i] = 0; F.ml[i] = life; F.s0[i] = s0; F.s1[i] = s1; F.up[i] = up; F.l0[i] = l0 || 0;
+  F.lf[i] = l0 || 0; F.siz[i] = s0; F.sd[i] = Math.random();
+}
+var fireQ = MOBILE ? 0.3 : 1; /* quantidade de labaredas (menos no celular) */
+function fireN(n) { n *= fireQ; var k = Math.floor(n); return k + (Math.random() < n - k ? 1 : 0); }
+function updFireP(dt) {
+  var F = FIRE, any = false;
+  for (var i = 0; i < F.max; i++) {
+    if (F.lf[i] >= 1) continue;
+    any = true; F.age[i] += dt;
+    var t = F.age[i] / F.ml[i];
+    if (t >= 1) { F.lf[i] = 1; F.siz[i] = 0; continue; }
+    F.vy[i] += F.up[i] * dt;
+    var dr = 1 - Math.min(1, 1.8 * dt); F.vx[i] *= dr; F.vz[i] *= dr; F.vy[i] *= 1 - Math.min(1, 0.9 * dt);
+    F.vx[i] += Math.sin(T * 3 + F.sd[i] * 30) * 2.5 * dt; F.vz[i] += Math.cos(T * 2.6 + F.sd[i] * 21) * 2.5 * dt;
+    F.pos[i * 3] += F.vx[i] * dt; F.pos[i * 3 + 1] += F.vy[i] * dt; F.pos[i * 3 + 2] += F.vz[i] * dt;
+    F.lf[i] = F.l0[i] + (1 - F.l0[i]) * t;
+    F.siz[i] = F.s0[i] + (F.s1[i] - F.s0[i]) * Math.sqrt(t);
+  }
+  F.mat.uniforms.uTime.value = T;
+  if (any || F.dirty) { F.geo.attributes.position.needsUpdate = true; F.geo.attributes.fsize.needsUpdate = true; F.geo.attributes.flife.needsUpdate = true; F.geo.attributes.fseed.needsUpdate = true; }
+  F.dirty = any;
+}
+/* ===== Expansão de Chamas: o personagem junta o fogo nas mãos e solta tudo de uma vez ===== */
+var fireChgFx = null, fireRings = [], _hwR = new THREE.Vector3(), _hwL = new THREE.Vector3();
+function chamaNova(mult) {
+  if (P.fireChg) return;
+  P.fireChg = { t: 0, dur: 0.85, mult: mult }; P.fireRel = 0;
+  P.inv = Math.max(P.inv, 1.0); sfx('fire');
+}
+function chamaRelease(mult) {
+  var x = P.x, y = P.y, z = P.z, R = P.mode > 0 ? 20 : 15, i;
+  magmaShots.push({ kind: 'wave', x: x, y: y, z: z, r: 0.5, max: R, mult: mult * 1.1, hit: [], mesh: null });
+  fireRings.push({ x: x, y: y, z: z, R: R, t: 0, dur: 0.95 });
+  /* estouro no meio: as chamas saem das mãos para todos os lados */
+  var n = fireN(120);
+  for (i = 0; i < n; i++) {
+    var an = Math.random() * 6.283, sp = 8 + Math.random() * 16, el = Math.random() * 0.6;
+    fireP(x + Math.cos(an) * 0.6, y + 1.1 + Math.random() * 0.6, z + Math.sin(an) * 0.6, Math.cos(an) * sp, 2 + el * 8, Math.sin(an) * sp, 0.4 + Math.random() * 0.35, 1.2, 2.4 + Math.random() * 1.8, 5, 0);
+  }
+  /* chão queimado: mancha escura que se espalha e some devagar */
+  var scorch = new THREE.Mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshBasicMaterial({ color: 0x140804, transparent: true, opacity: 0.5, depthWrite: false, fog: false }));
+  scorch.rotation.x = -Math.PI / 2; scorch.position.set(x, Math.max(groundH(x, z), y) + 0.06, z);
+  addFx(scorch, 3.2, function (mm, k) { var rr = 0.6 + (R * 0.92 - 0.6) * (1 - Math.pow(1 - Math.min(1, k * 3.4), 3)); mm.scale.set(rr, rr, 1); mm.material.opacity = 0.5 * (k < 0.5 ? 1 : 1 - (k - 0.5) / 0.5); });
+  var gl = glowSprite(0xff6a1a, 6, 0.9); gl.position.set(x, y + 1.3, z);
+  addFx(gl, 0.5, function (mm, k) { mm.scale.setScalar(6 + 26 * k); mm.material.opacity = 0.9 * (1 - k) * (1 - k); });
+  screenFlash(0xff5a10, 0.1); shake = Math.max(shake, 0.9); sfx('fire'); sfx('boom');
+}
+function updFireFx(dt) {
+  updFireP(dt);
+  /* carregando: as mãos se juntam na frente do corpo e o fogo cresce entre elas */
+  var C = P.fireChg;
+  if (C && (P.dead || save.act !== 'chama')) { P.fireChg = null; C = null; }
+  if (!fireChgFx) { fireChgFx = glowSprite(0xff7a1a, 1, 0); fireChgFx.visible = false; scene.add(fireChgFx); }
+  if (C) {
+    C.t += dt; var k = Math.min(1, C.t / C.dur);
+    pch.armR.hand.getWorldPosition(_hwR); pch.armL.hand.getWorldPosition(_hwL);
+    var mx2 = (_hwR.x + _hwL.x) / 2, my2 = (_hwR.y + _hwL.y) / 2, mz2 = (_hwR.z + _hwL.z) / 2, j;
+    fireChgFx.visible = true; fireChgFx.position.set(mx2, my2, mz2);
+    fireChgFx.scale.setScalar(0.8 + k * 3.2 + Math.sin(T * 30) * 0.2 * k); fireChgFx.material.opacity = 0.35 + 0.55 * k;
+    [_hwR, _hwL].forEach(function (h) {
+      var ne = fireN((30 + 90 * k) * dt);
+      for (j = 0; j < ne; j++) fireP(h.x + (Math.random() - 0.5) * 0.15, h.y, h.z + (Math.random() - 0.5) * 0.15, (Math.random() - 0.5) * 0.6, 0.5 + Math.random(), (Math.random() - 0.5) * 0.6, 0.3 + Math.random() * 0.25, 0.25 + 0.35 * k, 0.6 + 0.9 * k, 4, 0);
+    });
+    /* bola de fogo crescendo entre as mãos */
+    var nb = fireN((40 + 140 * k) * dt);
+    for (j = 0; j < nb; j++) { var rb = 0.15 + 0.35 * k; fireP(mx2 + (Math.random() - 0.5) * rb, my2 + (Math.random() - 0.5) * rb, mz2 + (Math.random() - 0.5) * rb, 0, 0.8, 0, 0.25 + Math.random() * 0.2, 0.4 + k * 0.6, 1.0 + k * 1.4, 5, 0); }
+    /* faíscas e chamas puxadas de fora para as mãos */
+    var ns = fireN(50 * dt);
+    for (j = 0; j < ns; j++) {
+      var a3 = Math.random() * 6.283, b3 = (Math.random() - 0.3) * 1.4, r3 = 2.2 + Math.random() * 1.5, ox = Math.cos(a3) * Math.cos(b3) * r3, oy = Math.sin(b3) * r3, oz = Math.sin(a3) * Math.cos(b3) * r3, lt = 0.32;
+      fireP(mx2 + ox, my2 + oy, mz2 + oz, -ox / lt * 1.6, -oy / lt * 1.6, -oz / lt * 1.6, lt, 0.35, 0.15, 0, 0.05);
+    }
+    if (C.t >= C.dur) { P.fireChg = null; P.fireRel = 0.45; fireChgFx.visible = false; chamaRelease(C.mult); }
+  } else if (fireChgFx.visible) fireChgFx.visible = false;
+  if (P.fireRel > 0) P.fireRel = Math.max(0, P.fireRel - dt);
+  /* o anel de fogo correndo pelo chão para todos os lados */
+  for (var q = fireRings.length - 1; q >= 0; q--) {
+    var W = fireRings[q]; W.t += dt; var kk = W.t / W.dur;
+    if (kk >= 1.8) { fireRings.splice(q, 1); continue; }
+    var e = 1 - Math.pow(1 - Math.min(1, kk), 3), r = 0.8 + (W.R - 0.8) * e, i2;
+    if (kk < 1) {
+      var nr = fireN((420 + r * 18) * dt);
+      for (i2 = 0; i2 < nr; i2++) {
+        var an = Math.random() * 6.283, rr = r + (Math.random() - 0.5) * 1.2, px = W.x + Math.cos(an) * rr, pz = W.z + Math.sin(an) * rr, gy = Math.max(groundH(px, pz), 0) + 0.1, ho = 1 - kk * 0.55;
+        fireP(px, gy, pz, Math.cos(an) * (5 + Math.random() * 5), (2 + Math.random() * 4) * ho, Math.sin(an) * (5 + Math.random() * 5), 0.4 + Math.random() * 0.45, (1.0 + Math.random() * 1.1) * ho, (2.2 + Math.random() * 2.2) * ho, 7, 0);
+      }
+    }
+    /* chamas baixas que ficam queimando atrás da onda, e fumaça subindo */
+    var nl = fireN((kk < 1 ? 80 : 80 * (1.8 - kk) / 0.8) * dt);
+    for (i2 = 0; i2 < nl; i2++) {
+      var an2 = Math.random() * 6.283, r2 = Math.sqrt(Math.random()) * r, px2 = W.x + Math.cos(an2) * r2, pz2 = W.z + Math.sin(an2) * r2, gy2 = Math.max(groundH(px2, pz2), 0) + 0.05;
+      fireP(px2, gy2, pz2, 0, 1 + Math.random() * 1.5, 0, 0.4 + Math.random() * 0.4, 0.6 + Math.random() * 0.6, 1.4 + Math.random(), 4, 0.1);
+    }
+    var nsm = fireN((kk < 1 ? 50 : 0) * dt);
+    for (i2 = 0; i2 < nsm; i2++) {
+      var an3 = Math.random() * 6.283, r4 = Math.random() * r, px3 = W.x + Math.cos(an3) * r4, pz3 = W.z + Math.sin(an3) * r4;
+      fireP(px3, Math.max(groundH(px3, pz3), 0) + 1.2, pz3, 0, 1.5 + Math.random() * 2, 0, 1.4 + Math.random(), 1.2, 3.2 + Math.random() * 1.5, 1.2, 0.62);
+    }
+  }
+}
+/* ===== Fruta do Portão: abre portais e viaja para qualquer lugar ===== */
+var GATE_TEX = null, gTraps = [], _gv = new THREE.Vector3(), gRay = new THREE.Raycaster();
+function gateTex() {
+  if (GATE_TEX) return GATE_TEX;
+  var cv = document.createElement('canvas'); cv.width = cv.height = 256; var g = cv.getContext('2d');
+  var gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  gr.addColorStop(0, '#05010d'); gr.addColorStop(0.45, '#1c0640'); gr.addColorStop(0.8, '#5a22c8'); gr.addColorStop(0.95, '#c9a6ff'); gr.addColorStop(1, 'rgba(201,166,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+  g.lineCap = 'round';
+  for (var arm = 0; arm < 5; arm++) {
+    g.beginPath();
+    for (var s = 0; s <= 60; s++) { var t = s / 60, r = 8 + t * 118, a = arm * 1.2566 + t * 5.2; var x = 128 + Math.cos(a) * r, y = 128 + Math.sin(a) * r; if (s) g.lineTo(x, y); else g.moveTo(x, y); }
+    g.strokeStyle = arm % 2 ? 'rgba(170,120,255,.55)' : 'rgba(120,220,255,.35)'; g.lineWidth = 7; g.stroke();
+  }
+  GATE_TEX = new THREE.CanvasTexture(cv); return GATE_TEX;
+}
+function makeGate(r) {
+  var g = new THREE.Group();
+  var disc = new THREE.Mesh(new THREE.CircleGeometry(r, 48), new THREE.MeshBasicMaterial({ map: gateTex(), transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  var ring = new THREE.Mesh(new THREE.TorusGeometry(r, r * 0.07, 10, 56), new THREE.MeshBasicMaterial({ color: 0xeedcff, fog: false }));
+  var ring2 = new THREE.Mesh(new THREE.TorusGeometry(r * 1.07, r * 0.05, 8, 56), addMat(0x8a4dff, 0.75));
+  g.add(disc); g.add(ring); g.add(ring2); g.add(glowSprite(0x9a5cff, r * 4.2, 0.55));
+  g.userData.disc = disc; return g;
+}
+/* portão em pé (vertical) ou deitado (no chão / no céu) que abre, gira e fecha */
+function gateFx(x, y, z, face, r, dur, flat) {
+  var g = makeGate(r);
+  if (flat) { g.position.set(x, y, z); g.rotation.x = flat > 0 ? -Math.PI / 2 : Math.PI / 2; } else { g.position.set(x, y + r + 0.15, z); g.rotation.y = face; }
+  g.scale.setScalar(0.01);
+  addFx(g, dur, function (m, k) { var o = k < 0.16 ? k / 0.16 : (k > 0.84 ? (1 - k) / 0.16 : 1); o = Math.max(0.01, o * o * (3 - 2 * o)); m.scale.set(o, o, o); m.userData.disc.rotation.z -= 0.12; });
+  var cy = flat ? y : y + r + 0.15;
+  for (var i = 0; i < 26; i++) {
+    var a = Math.random() * 6.283, ox = Math.cos(a) * r, oy = Math.sin(a) * r;
+    var px = flat ? x + ox : x + Math.cos(face) * ox, py = flat ? cy : cy + oy, pz = flat ? z + oy : z - Math.sin(face) * ox;
+    pf(PSA, px, py, pz, (Math.random() - 0.5) * 1.5, (Math.random() - 0.5) * 1.5, (Math.random() - 0.5) * 1.5, 0.6, 0.45, 0.05, Math.random() < 0.5 ? 0xb98cff : 0x9fe8ff, 0.95, 0, 1.2);
+  }
+  return g;
+}
+function gateMult() { return 1 + 0.15 * ((save.fruits.portao || 1) - 1); }
+/* atravessa um portão: entra no da frente e sai no do destino */
+function gateTravel(tx, tz, far) {
+  if (P.tp || P.dead) return false;
+  var f = P.face, fx = Math.sin(f), fz = Math.cos(f), gx = P.x + fx * 1.7, gz = P.z + fz * 1.7;
+  gateFx(gx, P.y, gz, f, 1.5, 1.0);
+  P.tp = { t: 0, ox: P.x, oz: P.z, gx: gx, gz: gz, tx: tx, tz: tz, far: far, moved: false, sc: 1, ex: tx, ez: tz };
+  P.inv = Math.max(P.inv, 1.4); P.swing = null; P.boost = null; sfx('portal');
+  return true;
+}
+function gateArrive() {
+  var Q = P.tp, f = P.face, fx = Math.sin(f), fz = Math.cos(f), ty = groundH(Q.tx, Q.tz), i, e;
+  Q.ex = Q.tx - fx * 1.7; Q.ez = Q.tz - fz * 1.7;
+  P.x = Q.ex; P.z = Q.ez; P.y = Math.max(ty, -0.3) + 0.2; P.vx = P.vz = P.vy = 0; P.boat = false;
+  if (Q.far) { camT.set(P.x, P.y + 1.6, P.z); screenFlash(0x9a5cff, 0.35); }
+  gateFx(Q.ex, Math.max(ty, 0), Q.ez, f, 1.5, 1.0);
+  ringFx(Q.tx, Math.max(ty, 0) + 0.2, Q.tz, 6, 0xb98cff, 0.6);
+  var m = gateMult();
+  for (i = 0; i < enemies.length; i++) {
+    e = enemies[i]; if (e.dead) continue;
+    var dx = e.x - Q.tx, dz = e.z - Q.tz, d = Math.hypot(dx, dz); if (d > 6 + e.r) continue;
+    dmgEnemy(e, 45 * m, { stun: 1.2, kx: dx / (d || 1) * 8, kz: dz / (d || 1) * 8, col: 0x9a5cff, power: true, sfx: 'PORTÃO!' });
+  }
+  shake = Math.max(shake, 0.3); sfx('portal');
+}
+function updGate(dt) {
+  var Q = P.tp;
+  if (Q && P.dead) { P.tp = null; Q = null; }
+  if (Q) {
+    Q.t += dt; P.vx = P.vz = 0;
+    if (Q.t < 0.5) {
+      var k = Math.min(1, Q.t / 0.5), e1 = k * k;
+      P.x = Q.ox + (Q.gx - Q.ox) * e1; P.z = Q.oz + (Q.gz - Q.oz) * e1;
+      Q.sc = Math.max(0.02, 1 - Math.max(0, (k - 0.45) / 0.55));
+      if (Math.random() < dt * 40) pf(PSA, Q.gx + (Math.random() - 0.5) * 3, P.y + 1.6 + (Math.random() - 0.5) * 3, Q.gz + (Math.random() - 0.5) * 3, (Q.gx - P.x) * 2, 0, (Q.gz - P.z) * 2, 0.35, 0.35, 0.05, 0xc9a6ff, 0.9, 0, 0);
+    } else {
+      if (!Q.moved) { Q.moved = true; gateArrive(); }
+      var k2 = Math.min(1, (Q.t - 0.5) / 0.4), e2 = 1 - (1 - k2) * (1 - k2);
+      P.x = Q.ex + (Q.tx - Q.ex) * e2; P.z = Q.ez + (Q.tz - Q.ez) * e2;
+      Q.sc = Math.max(0.02, Math.min(1, k2 * 1.6));
+      if (Q.t >= 0.9) { P.tp = null; Q.sc = 1; }
+    }
+  }
+  /* Portão Prisão: os inimigos afundam no portão do chão e caem do portão do céu */
+  for (var i = gTraps.length - 1; i >= 0; i--) {
+    var G = gTraps[i], e = G.e, ch = e.ch; G.t += dt;
+    if (e.dead || !ch) { if (ch) ch.g.visible = true; gTraps.splice(i, 1); continue; }
+    e.stun = Math.max(e.stun || 0, 0.3); e.x = G.x; e.z = G.z;
+    if (G.t < 0.5) { ch.g.position.y = G.y - G.t / 0.5 * 2.8; ch.g.visible = true; }
+    else if (G.t < 0.85) { ch.g.visible = false; if (!G.sky) { G.sky = true; gateFx(G.x, G.y + 13, G.z, 0, 1.6, 1.0, -1); } }
+    else {
+      var ft = G.t - 0.85; ch.g.visible = true; ch.g.position.y = Math.max(G.y, G.y + 12.5 - 0.5 * 30 * ft * ft);
+      ch.g.rotation.x = ft * 9;
+      if (ch.g.position.y <= G.y) {
+        ch.g.rotation.x = 0; ch.g.position.y = G.y;
+        dmgEnemy(e, 70 * G.m, { stun: 1.5, col: 0x9a5cff, power: true, sfx: 'PLOFT!' });
+        ringFx(G.x, G.y + 0.2, G.z, 4, 0xb98cff, 0.5);
+        for (var j = 0; j < 16; j++) { var a = Math.random() * 6.283; pf(PSN, G.x, G.y + 0.3, G.z, Math.cos(a) * 5, 1 + Math.random() * 2, Math.sin(a) * 5, 0.7, 0.6, 1.4, 0xb8a890, 0.6, 0, 1.5); }
+        shake = Math.max(shake, 0.35); sfx('boom'); gTraps.splice(i, 1);
+      }
+    }
+  }
+}
+/* poder 1: Portão de Mira */
+function castGateAim(a) {
+  var d = clamp(Math.hypot(a.px - P.x, a.pz - P.z), 8, 50), tx = P.x + a.x * d, tz = P.z + a.z * d;
+  if (!gateTravel(tx, tz, false)) return;
+  ringFx(tx, Math.max(groundH(tx, tz), 0) + 0.2, tz, 2.5, 0xb98cff, 0.6);
+}
+/* poder 3: Portão Prisão */
+function castGateTrap(a, mult) {
+  var d = clamp(Math.hypot(a.px - P.x, a.pz - P.z), 4, 30), cx = P.x + a.x * d, cz = P.z + a.z * d, n = 0, i, e;
+  if (a.t && Math.hypot(a.t.x - P.x, a.t.z - P.z) < 30) { cx = a.t.x; cz = a.t.z; }
+  for (i = 0; i < enemies.length && n < 8; i++) {
+    e = enemies[i]; if (e.dead || e.sea || e.ship || !e.ch || e === sharkE || (e.I && e.I.id === 'beast' && e.boss)) continue;
+    if (Math.hypot(e.x - cx, e.z - cz) > 7 + e.r) continue;
+    var busy = false; for (var j = 0; j < gTraps.length; j++) if (gTraps[j].e === e) busy = true; if (busy) continue;
+    gTraps.push({ e: e, t: 0, x: e.x, z: e.z, y: e.y, m: mult, sky: false });
+    gateFx(e.x, e.y + 0.08, e.z, 0, 1.4 + e.r * 0.4, 1.0, 1); n++;
+  }
+  if (!n) gateFx(cx, Math.max(groundH(cx, cz), 0) + 0.08, cz, 0, 2.2, 0.9, 1);
+  sfx('portal');
+}
+/* poder 2: Portão do Mapa: abre o mapa e você escolhe para onde ir */
+function castGateMap() {
+  openMap();
+  if (!map3.on) { P.p2cd = 0; return; }
+  map3.tp = true; map3.tpDone = false;
+  $('map3d').classList.add('gate');
+  var sp = document.querySelector('#mapBar span'); map3.tpTxt = sp.textContent; sp.textContent = 'Portão: clique em qualquer lugar do mapa para viajar até lá · arraste para girar';
+  toast('Escolha no mapa para onde o portão vai abrir', 2200);
+}
+function gateMapEnd() {
+  if (!map3.tp) return;
+  map3.tp = false; $('map3d').classList.remove('gate');
+  var sp = document.querySelector('#mapBar span'); if (map3.tpTxt) sp.textContent = map3.tpTxt;
+  if (!map3.tpDone) { P.p2cd = 0; toast('Portão cancelado', 1200); }
+}
+function gateMapPick(cxp, cyp) {
+  var rc = renderer.domElement.getBoundingClientRect();
+  var nx = (cxp - rc.left) / rc.width * 2 - 1, ny = -((cyp - rc.top) / rc.height * 2 - 1);
+  camera.updateMatrixWorld(); gRay.setFromCamera({ x: nx, y: ny }, camera);
+  var o = gRay.ray.origin, dv = gRay.ray.direction; if (dv.y >= -0.01) return;
+  var t0 = Math.max(0, (o.y - 60) / -dv.y), t1 = (o.y + 1) / -dv.y, hx = null, hz = null, pt = t0;
+  for (var t = t0; t <= t1; t += 2) {
+    var x = o.x + dv.x * t, y = o.y + dv.y * t, z = o.z + dv.z * t;
+    if (y <= Math.max(groundH(x, z), 0)) {
+      for (var b = 0; b < 8; b++) { var tm = (pt + t) / 2, ym = o.y + dv.y * tm; if (ym <= Math.max(groundH(o.x + dv.x * tm, o.z + dv.z * tm), 0)) t = tm; else pt = tm; }
+      hx = o.x + dv.x * t; hz = o.z + dv.z * t; break;
+    }
+    pt = t;
+  }
+  if (hx === null) return;
+  hx = clamp(hx, -1300, 1300); hz = clamp(hz, -1300, 1300);
+  map3.tpDone = true; closeMap();
+  P.face = Math.atan2(hx - P.x, hz - P.z);
+  gateTravel(hx, hz, true);
+  var I = null; for (var q = 0; q < ISL.length; q++) if (Math.hypot(hx - ISL[q].cx, hz - ISL[q].cz) < ISL[q].R + 10) I = ISL[q];
+  toast(I ? 'Portão aberto para ' + I.n : (groundH(hx, hz) < -0.3 ? 'Portão aberto no meio do mar' : 'Portão aberto'), 2000);
+}
+/* ===== 3 poderes por fruta: tecla 1, 2 e 3 com a fruta equipada ===== */
+var PNAMES = {
+  areia: ['Tempestade de Areia', 'Areia Movediça', 'Investida do Deserto'],
+  fumaca: ['Investida de Fumaça', 'Nuvem Sufocante', 'Punho de Fumaça'],
+  chama: ['Bola de Fogo Gigante', 'Expansão de Chamas', 'Punho Flamejante'],
+  gelo: ['Anel Congelante', 'Explosão Glacial', 'Lança de Gelo'],
+  raio: ['Relâmpago em Cadeia', 'Descarga Elétrica', 'Investida Relâmpago'],
+  magma: ['Chuva de Meteoros', 'Anel de Lava', 'Soco de Magma'],
+  dragao: ['Sopro do Dragão', 'Rugido Flamejante', 'Investida do Dragão'],
+  fenix: ['Asas Flamejantes', 'Chama Regeneradora', 'Mergulho da Fênix'],
+  borracha: ['Soco Elástico', 'Pisada de Borracha', 'Foguete Elástico'],
+  lobo: ['Garras Lunares', 'Uivo da Lua', 'Investida Selvagem'],
+  tigre: ['Salto Predador', 'Rugido do Tigre', 'Garras Velozes'],
+  urso: ['Impacto Colossal', 'Rugido do Urso', 'Avanço Pesado'],
+  prisma: ['Feixe Prismático', 'Explosão de Luz', 'Passo da Luz'],
+  aguia: ['Mergulho do Falcão', 'Rajada de Vento', 'Garras do Céu'],
+  portao: ['Portão de Mira', 'Portão do Mapa', 'Portão Prisão']
+};
+function pName(id, n) { var L = PNAMES[id]; return L ? L[n - 1] : (n === 1 ? FRUITS[id].pw : n === 2 ? 'Explosão' : 'Investida'); }
+var ELEM_FX = { chama: 'burn', magma: 'burn', dragao: 'burn', fenix: 'burn', gelo: 'freeze', areia: 'slow', fumaca: 'slow', borracha: 'slow' };
+var ELEM_SFX = { chama: 'fire', magma: 'magma', dragao: 'fire', fenix: 'fire', gelo: 'ice', areia: 'sand', fumaca: 'smoke', raio: 'thunder', prisma: 'thunder' };
+function elemOpts(id, F, extra) {
+  var o = { col: F.col, power: true }, k = ELEM_FX[id] || 'stun';
+  if (k === 'burn') o.burn = 4; else if (k === 'freeze') o.freeze = 2.2; else if (k === 'slow') o.slow = 3; else o.stun = 1;
+  for (var q in extra) o[q] = extra[q];
+  return o;
+}
+function elemNova(id, F, mult) {
+  var cx = P.x, cy = P.y, cz = P.z, R = P.mode > 0 ? 10 : 8, i, e;
+  for (i = 0; i < enemies.length; i++) {
+    e = enemies[i]; if (e.dead) continue;
+    var dx = e.x - cx, dz = e.z - cz, d = Math.hypot(dx, dz); if (d > R + e.r) continue;
+    dmgEnemy(e, 46 * mult, elemOpts(id, F, { kx: dx / (d || 1) * 9, kz: dz / (d || 1) * 9 }));
+  }
+  ringFx(cx, cy + 0.3, cz, R, F.col, 0.55); ringFx(cx, cy + 1, cz, R * 0.6, 0xffffff, 0.35); discFx(cx, cy + 0.1, cz, R, F.col, 0.6);
+  for (i = 0; i < 120; i++) { var an = Math.random() * 6.283, sp = 8 + Math.random() * 10; pf(PSA, cx, cy + 0.6 + Math.random(), cz, Math.cos(an) * sp, 1 + Math.random() * 3, Math.sin(an) * sp, 0.6 + Math.random() * 0.3, 0.7, 0.5, Math.random() < 0.6 ? F.col : 0xffffff, 0.9, 0, 0.6); }
+  if (id === 'raio' || id === 'prisma') for (i = 0; i < 6; i++) { var a2 = i / 6 * 6.283; boltFx(cx + Math.cos(a2) * R * 0.7, cy, cz + Math.sin(a2) * R * 0.7); }
+  if (id === 'gelo') for (i = 0; i < 12; i++) { var a3 = i / 12 * 6.283; spikeFx(cx + Math.cos(a3) * R * 0.75, groundH(cx + Math.cos(a3) * R * 0.75, cz + Math.sin(a3) * R * 0.75), cz + Math.sin(a3) * R * 0.75, 0x9be8ff); }
+  if (id === 'fenix') { P.hp = Math.min(P.maxHp, P.hp + P.maxHp * 0.12); ringFx(cx, cy + 0.2, cz, 3, 0x6affb0, 0.6); }
+  if (ZONE_CFG[id] && id !== 'magma') spawnZone(id, cx, cz, mult * 0.7);
+  shake = Math.max(shake, 0.45); screenFlash(F.col, 0.12); sfx(ELEM_SFX[id] || 'hit');
+}
+function elemRush(id, F, a, mult) {
+  var cx = P.x, cy = P.y, cz = P.z, L = 13, i, e;
+  P.boost = { t: 0.28, vx: a.x * 46, vz: a.z * 46 }; P.inv = Math.max(P.inv, 0.45); speedLines(0.3);
+  for (i = 0; i < enemies.length; i++) {
+    e = enemies[i]; if (e.dead) continue;
+    var ex = e.x - cx, ez = e.z - cz, proj = ex * a.x + ez * a.z, perp = Math.abs(ex * a.z - ez * a.x);
+    if (proj < -1 || proj > L || perp > 2.6 + e.r) continue;
+    dmgEnemy(e, 52 * mult, elemOpts(id, F, { kx: a.x * 7, kz: a.z * 7 }));
+  }
+  for (i = 0; i < 80; i++) { var t = Math.random() * L; pf(PSA, cx + a.x * t + (Math.random() - 0.5), cy + 0.6 + Math.random() * 1.4, cz + a.z * t + (Math.random() - 0.5), (Math.random() - 0.5) * 2, Math.random() * 2, (Math.random() - 0.5) * 2, 0.6, 0.8, 0.4, Math.random() < 0.6 ? F.col : 0xffffff, 0.9, 0, 0.6); }
+  ringFx(cx + a.x * L, cy + 1, cz + a.z * L, 3, F.col, 0.35);
+  sfx(ELEM_SFX[id] || 'hit');
+}
+function castPowerN(n) {
+  if (n === 1) { castPower(); return; }
+  if (P.dead || P.boat) return;
+  if (P.inWater) { waterNoWeapons(); return; }
+  if (P.diving) { toast('Debaixo da água o poder da fruta não funciona', 1600); return; }
+  if (!hasFruit()) { toast('Aperte Q para equipar a fruta'); return; }
+  var key = n === 2 ? 'p2cd' : 'p3cd';
+  if ((P[key] || 0) > 0) return;
+  var id = save.act, F = FRUITS[id], lvl = save.fruits[id], mult = 1 + 0.15 * (lvl - 1), a = aimCross();
+  var cdv = (n === 2 ? 7 : 5) * (P.mode > 0 ? 0.5 : 1);
+  P[key] = cdv; P[key + 'Max'] = cdv;
+  P.face = Math.atan2(a.x, a.z); P.combat = 6; shout(pName(id, n));
+  P.swing = { t: 0, dur: 0.3, hit: true, dx: a.x, dz: a.z, power: true };
+  if (id === 'magma') { if (n === 2) magmaStomp(mult); else magmaPunch(a, mult); return; }
+  if (id === 'chama' && n === 2) { P.swing = null; chamaNova(mult); return; }
+  if (id === 'portao') { if (n === 2) { P.swing = null; castGateMap(); } else castGateTrap(a, mult); return; }
+  if (n === 2) elemNova(id, F, mult); else elemRush(id, F, a, mult);
+}
+function magmaImpact(x, z, mult, big, pool) {
+  var gy = groundH(x, z), onSea = gy < -0.3, y = onSea ? wave(x, z, T) : gy, R = big ? 9 : 5, dm = (big ? 80 : 42) * mult;
+  for (var i = 0; i < enemies.length; i++) { var e = enemies[i]; if (e.dead) continue; var qx = e.x - x, qz = e.z - z, qd = Math.hypot(qx, qz); if (qd > R + e.r) continue; dmgEnemy(e, dm * (1 - 0.4 * qd / (R + e.r)), { burn: 4, kx: qx / (qd || 1) * (big ? 10 : 5), kz: qz / (qd || 1) * (big ? 10 : 5), col: 0xff3b1f, power: true, sfx: big ? 'DOOOM!' : undefined }); }
+  discFx(x, y + 0.1, z, R, 0xff4a14, big ? 1.8 : 1.0); ringFx(x, y + 0.3, z, R * 1.2, 0xffb040, 0.6); ringFx(x, y + 0.5, z, R * 0.6, 0xffffff, 0.35);
+  pillarFx(x, y, z, big ? 2.4 : 1.4, big ? 16 : 9, 0xff5a1a, 0.8);
+  for (i = 0; i < (big ? 160 : 70); i++) pf(PSA, x + (Math.random() - 0.5) * R * 0.7, y + 0.4, z + (Math.random() - 0.5) * R * 0.7, (Math.random() - 0.5) * 12, 6 + Math.random() * 14, (Math.random() - 0.5) * 12, 1 + Math.random() * 0.6, big ? 0.9 : 0.7, 0.2, Math.random() < 0.5 ? 0xff4a14 : 0xffb040, 0.95, 18, 0.3);
+  for (i = 0; i < (big ? 40 : 18); i++) pf(PSN, x + (Math.random() - 0.5) * R, y + 1, z + (Math.random() - 0.5) * R, (Math.random() - 0.5) * 2, 2 + Math.random() * 3, (Math.random() - 0.5) * 2, 2.4, 1.4, 4.5, onSea ? 0xe8f0f4 : 0x2a2220, onSea ? 0.6 : 0.5, 0, 0.5);
+  shake = Math.max(shake, big ? 0.75 : 0.35); sfx('magma');
+  if (big) {
+    screenFlash(0xff5a1a, 0.22);
+    /* gêiseres de lava em volta do impacto */
+    for (var g = 0; g < 4; g++) (function (g) {
+      setTimeout(function () {
+        var an = g / 4 * 6.283 + 0.4, gx = x + Math.cos(an) * 6, gz = z + Math.sin(an) * 6, gyy = Math.max(groundH(gx, gz), 0);
+        pillarFx(gx, gyy, gz, 1.2, 12, 0xff6a1a, 0.7); ringFx(gx, gyy + 0.2, gz, 3, 0xffb040, 0.4);
+        for (var j = 0; j < 40; j++) pf(PSA, gx, gyy + 0.3, gz, (Math.random() - 0.5) * 4, 10 + Math.random() * 10, (Math.random() - 0.5) * 4, 1.1, 0.7, 0.1, Math.random() < 0.5 ? 0xff4a14 : 0xffd060, 0.95, 20, 0.3);
+        for (var q = 0; q < enemies.length; q++) { var e2 = enemies[q]; if (!e2.dead && Math.hypot(e2.x - gx, e2.z - gz) < 3 + e2.r) dmgEnemy(e2, 22 * mult, { burn: 3, col: 0xff3b1f, power: true }); }
+      }, 250 + g * 160);
+    })(g);
+  }
+  if (pool && !onSea) spawnZone('magma', x, z, mult);
+}
+function updMagma(dt) {
+  updLavaHands(dt);
+  updFireballs(dt); updFireFx(dt); updGate(dt);
+  for (var i = magmaShots.length - 1; i >= 0; i--) {
+    var q = magmaShots[i], done = false;
+    if (q.kind === 'wave') {
+      q.r += dt * 26;
+      if (Math.random() < 0.9) for (var wq = 0; wq < 6; wq++) { var wa = Math.random() * 6.283; pf(PSA, q.x + Math.cos(wa) * q.r, q.y + 0.3, q.z + Math.sin(wa) * q.r, 0, 2 + Math.random() * 3, 0, 0.45, 0.6, 0.1, Math.random() < 0.5 ? 0xff4a14 : 0xffb040, 0.9, 6, 0.3); }
+      for (var wk = 0; wk < enemies.length; wk++) { var we = enemies[wk]; if (we.dead || q.hit.indexOf(we) >= 0) continue; var wd = Math.hypot(we.x - q.x, we.z - q.z); if (wd < q.r + we.r) { q.hit.push(we); dmgEnemy(we, 55 * q.mult, { burn: 4, kx: (we.x - q.x) / (wd || 1) * 11, kz: (we.z - q.z) / (wd || 1) * 11, col: 0xff3b1f, power: true }); } }
+      if (q.r >= q.max) magmaShots.splice(i, 1);
+      continue;
+    }
+    if (q.kind === 'fist') {
+      q.k = Math.min(1, q.k + dt / q.dur);
+      var gyT = Math.max(groundH(q.tx, q.tz), 0) + 0.6;
+      q.x = lerp(q.sx, q.tx, q.k); q.z = lerp(q.sz, q.tz, q.k); q.y = lerp(q.sy, gyT, q.k) + Math.sin(q.k * Math.PI) * 3.5;
+      q.mesh.position.set(q.x, q.y, q.z); q.mesh.rotation.z += dt * 6;
+      for (var k = 0; k < enemies.length && !done; k++) { var e = enemies[k]; if (!e.dead && Math.hypot(e.x - q.x, e.z - q.z) < 1.6 + e.r && Math.abs(e.y + 1 - q.y) < 3) done = true; }
+      if (!done && q.k > 0.1 && terrainH(q.x, q.z) > q.y) done = true;
+      if (q.k >= 1) done = true;
+      if (done) magmaImpact(q.x, q.z, q.mult, true, true);
+    } else {
+      var vx = (q.tx - q.x), vz = (q.tz - q.z); q.x += vx * Math.min(1, dt * 2.2); q.z += vz * Math.min(1, dt * 2.2); q.y -= 48 * dt;
+      q.mesh.position.set(q.x, q.y, q.z); q.mesh.rotation.x += dt * 5; q.mesh.rotation.y += dt * 3;
+      var gm = Math.max(groundH(q.x, q.z), 0); q.life -= dt;
+      if (q.y <= gm + 0.3 || q.life <= 0) { done = true; magmaImpact(q.x, q.z, q.mult, false, q.last); }
+    }
+    pf(PSA, q.x, q.y, q.z, (Math.random() - 0.5) * 2, Math.random() * 2, (Math.random() - 0.5) * 2, 0.5, 1.2, 0.1, Math.random() < 0.5 ? 0xff6a1a : 0xffc060, 0.9, -1, 0);
+    pf(PSN, q.x, q.y + 0.4, q.z, (Math.random() - 0.5), 0.8, (Math.random() - 0.5), 1.0, 0.9, 2.6, 0x2e2420, 0.4, 0, 0.5);
+    if (done) { scene.remove(q.mesh); magmaShots.splice(i, 1); }
+  }
+  /* Modo Elemental do Magma: rastro de lava sob os pés */
+  magmaTrailT -= dt;
+  if (P.mode > 0 && save.act === 'magma' && !P.dead && !P.boat && !P.inWater && P.ground && Math.hypot(P.vx, P.vz) > 1.5 && magmaTrailT <= 0) {
+    magmaTrailT = 0.28;
+    var pm = new THREE.Mesh(new THREE.CircleGeometry(1.5, 14), new THREE.MeshBasicMaterial({ color: 0xff5a14, transparent: true, opacity: 0.85, depthWrite: false }));
+    pm.rotation.x = -Math.PI / 2; pm.position.set(P.x, P.y + 0.06, P.z); scene.add(pm);
+    magmaPools.push({ mesh: pm, x: P.x, z: P.z, life: 3, tick: 0 });
+  }
+  for (i = magmaPools.length - 1; i >= 0; i--) {
+    var pl = magmaPools[i]; pl.life -= dt; pl.tick -= dt;
+    pl.mesh.material.opacity = Math.min(0.85, pl.life * 0.6) * (0.8 + Math.sin(T * 9 + i) * 0.2); if (pl.rOut) pl.mesh.material.color.setHSL(0.04 + Math.sin(T * 5 + i) * 0.02, 1, 0.5);
+    var pra = Math.random() * 6.283, prr = pl.rOut ? lerp(pl.rIn, pl.rOut, Math.random()) : Math.random();
+    if (Math.random() < dt * (pl.rOut ? 40 : 5)) pf(PSA, pl.x + Math.cos(pra) * prr, pl.mesh.position.y + 0.1, pl.z + Math.sin(pra) * prr, 0, 1.5 + Math.random() * 2, 0, 0.7, 0.5, 0.1, Math.random() < 0.5 ? 0xff4a14 : 0xffb040, 0.9, 0, 0.4);
+    if (pl.tick <= 0) { pl.tick = 0.5; for (var q2 = 0; q2 < enemies.length; q2++) { var e3 = enemies[q2]; var pd3 = Math.hypot(e3.x - pl.x, e3.z - pl.z); if (!e3.dead && pd3 < (pl.rOut || 1.6) + e3.r && pd3 > (pl.rIn || 0) - e3.r) dmgEnemy(e3, (pl.dmg || 9) * (1 + 0.15 * ((save.fruits.magma || 1) - 1)), { burn: 2, col: 0xff3b1f, power: true }); } }
+    if (pl.life <= 0) { scene.remove(pl.mesh); pl.mesh.geometry.dispose(); pl.mesh.material.dispose(); magmaPools.splice(i, 1); }
+  }
 }
 /* poderes de borracha e animais */
 function castBeast(id, a, mult, F) {
@@ -5352,6 +6113,7 @@ function explode(x, y, z, dmg) {
   shake = Math.max(shake, 0.25); sfx('boom');
 }
 function updProjs(dt) {
+  updMagma(dt);
   for (var i = projs.length - 1; i >= 0; i--) {
     var q = projs[i]; q.life -= dt;
     if (q.t && !q.t.dead) { var dx = q.t.x - q.x, dz = q.t.z - q.z, d = Math.hypot(dx, dz) || 1; q.vx = lerp(q.vx, dx / d * 30, 0.08); q.vz = lerp(q.vz, dz / d * 30, 0.08); }
@@ -5370,6 +6132,8 @@ function updProjs(dt) {
 }
 function toggleMode() {
   if (P.dead || P.boat) return;
+  if (P.inWater) { waterNoWeapons(); return; }
+  if (P.diving) { toast('Debaixo da água o poder da fruta não funciona', 1600); return; }
   if (P.mode > 0) { var mc = FRUITS[save.act] ? FRUITS[save.act].col : 0xffffff; P.phFly = false; P.mode = 0; P.en = 0; glowChar(pch, 0x000000, 0); ringFx(P.x, P.y, P.z, 6, mc, 0.5); burst(PSA, P.x, P.y + 1.2, P.z, 40, 6, mc, 0.6, 0.6, 0, 1); toast('Modo Elemental desfeito'); return; }
   if (!hasFruit()) { toast('Você precisa de uma fruta ativa'); return; }
   if (P.hArm > 0 && (isWing(save.act) || ZOAN[save.act])) { P.hArm = 0; paintArm(false); }
@@ -5379,6 +6143,7 @@ function toggleMode() {
 }
 function doDash() {
   if (P.dead || P.boat || P.dashCd > 0) return;
+  if (P.diving || (P.swim && !hasFruit() && !(P.mode > 0))) return; /* nadando ou mergulhando não tem dash */
   if (P.mode > 0 && (isWing(save.act) || ZOAN[save.act])) return; /* formas de bicho não dão dash */
   if (P.dashCh === undefined) P.dashCh = 3;
   var ix = 0, iz = 0, d = inputDir();
@@ -5453,6 +6218,7 @@ function updEnemy(e, dt) {
 }
 
 /* ================= jogador: atualização ================= */
+var touchDive = false, touchUp = false; /* botões de toque: Mergulhar e Pular (segurado = subir na água) */
 var keys = {}, joyVec = { x: 0, y: 0 }, yaw = 0, pitch = 0.34, camDist = 9.5, mouseAtk = false;
 function inputDir() {
   var ix = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + joyVec.x;
@@ -5463,7 +6229,7 @@ function inputDir() {
 }
 var seaWarn = 0, SKY_MAX_H = 220;
 function updPlayer(dt) {
-  P.cd = Math.max(0, P.cd - dt); P.pcd = Math.max(0, P.pcd - dt); P.scd = Math.max(0, P.scd - dt); P.dashCd = Math.max(0, P.dashCd - dt); P.inv = Math.max(0, P.inv - dt); P.combat = Math.max(0, P.combat - dt);
+  P.cd = Math.max(0, P.cd - dt); P.pcd = Math.max(0, P.pcd - dt); P.p2cd = Math.max(0, (P.p2cd || 0) - dt); P.p3cd = Math.max(0, (P.p3cd || 0) - dt); P.scd = Math.max(0, P.scd - dt); P.dashCd = Math.max(0, P.dashCd - dt); P.inv = Math.max(0, P.inv - dt); P.combat = Math.max(0, P.combat - dt);
   P.jumpBuf -= dt; P.coyote -= dt; seaWarn -= dt;
   if (P.dashCh === undefined) P.dashCh = 3;
   if (P.dashCh < 3) { P.dashT2 = (P.dashT2 || 0) + dt; if (P.dashT2 >= 1.1) { P.dashT2 = 0; P.dashCh++; } } else P.dashT2 = 0;
@@ -5471,9 +6237,9 @@ function updPlayer(dt) {
   if (P.infEn && P.mode <= 0) P.en = 100;
   if (P.mode > 0) { P.en = Math.min(100, Math.max(0, P.mode / 12 * 100)); if (P.mode <= 0) { P.mode = 0; P.en = 0; glowChar(pch, 0x000000, 0); toast('O Modo Elemental acabou'); } }
   if (P.combat <= 0 && P.hp < P.maxHp && !P.dead) P.hp = Math.min(P.maxHp, P.hp + P.maxHp * 0.03 * dt);
-  if (mouseAtk) doAttack();
-  if (P.boat) { updBoat(dt); return; }
-  var d = inputDir(), spd = (P.mode > 0 ? (save.act === 'gelo' ? 42 : (save.act === 'dragao' || save.act === 'fenix' || save.act === 'aguia') ? 36 : save.act === 'lobo' || save.act === 'tigre' ? 17 : (save.act === 'prisma' ? 21 : (save.act === 'urso' ? 12 : 11.5))) : 9) * (P.swing ? 0.45 : 1);
+  if (mouseAtk && !hasFruit()) doAttack();
+  if (P.boat) { if (P.inWater) exitWater(); updBoat(dt); return; }
+  var d = inputDir(), spd = (P.mode > 0 ? (save.act === 'gelo' ? 42 : (save.act === 'dragao' || save.act === 'fenix' || save.act === 'aguia') ? 36 : save.act === 'lobo' || save.act === 'tigre' ? 17 : (save.act === 'prisma' ? 21 : (save.act === 'urso' ? 12 : 11.5))) : (P.swim && !hasFruit() ? 7.5 : 9)) * (P.swing ? 0.45 : 1);
   var acc = (P.ground ? 75 : (P.mode > 0 && isWing(save.act) ? 110 : 35)) * dt; /* formas que voam aceleram rápido */
   var tx = d.x * spd, tz = d.z * spd;
   P.vx += clamp(tx - P.vx, -acc, acc); P.vz += clamp(tz - P.vz, -acc, acc);
@@ -5485,8 +6251,26 @@ function updPlayer(dt) {
   /* vertical */
   var gh = standTop(P.x, P.z, P.y, groundH(P.x, P.z));
   P.swim = gh < -0.3;
+  var seaFloor = gh + 0.15;
   if (P.swim) {
     gh = wave(P.x, P.z, T) - 0.85;
+    /* nado e mergulho (só sem fruta equipada; com fruta fica em pé boiando, como antes): V (ou botão Mergulhar) desce, Espaço sobe; solto, boia de volta à superfície */
+    var dvK = keys.KeyV || touchDive, upK = keys.Space || touchUp;
+    if (P.mode > 0 || P.dead || hasFruit()) P.diving = false; /* só nada e mergulha sem fruta equipada */
+    if (dvK && hasFruit() && !P.dead && (P.noDiveT || 0) < T) { P.noDiveT = T + 4; toast('Com fruta equipada não dá para nadar nem mergulhar. Tire a fruta na bolsa (I).', 2600); }
+    else if (dvK && !P.diving && seaFloor < gh - 0.6) {
+      P.diving = true; P.vy = Math.min(P.vy, -2); P.ground = false; sfx('dash');
+      burst(PSN, P.x, gh + 0.85, P.z, 14, 4, 0xe8f6ff, 0.5, 0.6, 0, 1);
+      if (!P.diveTip) { P.diveTip = true; toast('Mergulhando! Segure V para descer e Espaço para subir.', 3200); }
+    }
+    if (P.diving) {
+      var dTv = dvK ? -7 : (upK ? 7.5 : 2.4);
+      P.vy += (dTv - P.vy) * Math.min(1, dt * 5);
+      P.y += P.vy * dt;
+      if (P.y < seaFloor) { P.y = seaFloor; if (P.vy < 0) P.vy = 0; }
+      if (P.y >= gh) { P.y = gh; P.vy = 0; P.diving = false; P.ground = true; P.coyote = 0.1; P.jumpBuf = 0; burst(PSN, P.x, gh + 0.85, P.z, 10, 3, 0xe8f6ff, 0.5, 0.5, 0, 1); }
+      else { P.ground = false; P.coyote = 0; P.jumpBuf = 0; if (Math.random() < dt * 7) pf(PSN, P.x + (Math.random() - 0.5) * 0.6, P.y + 1.7, P.z + (Math.random() - 0.5) * 0.6, 0, 2.2, 0, 1.0, 0.2, 0.1, 0xdff4ff, 0.8, 0, 1); }
+    }
     /* quem tem fruta equipada perde força na água do mar e sofre dano */
     if (hasFruit() && !P.god && !P.dead && save.act !== 'gelo') { /* Fruta do Gelo congela a água: sem dano do mar */
       P.hp -= P.maxHp * 0.075 * dt; P.combat = 4; P.pcd = Math.max(P.pcd, 0.5);
@@ -5495,11 +6279,12 @@ function updPlayer(dt) {
       if (P.seaDmgT <= 0) { P.seaDmgT = 0.8; floatText(P.x, P.y + 2.4, P.z, '-' + Math.round(P.maxHp * 0.075 * 0.8) + ' Água!', 'hurt'); { var vg = $('vig'); vg.classList.add('on'); requestAnimationFrame(function () { requestAnimationFrame(function () { vg.classList.remove('on'); }); }); } burst(PSN, P.x, wave(P.x, P.z, T), P.z, 8, 3, 0x7fb8d8, 0.5, 0.6, 0, 1); if (!P.seaWarned) { P.seaWarned = true; toast('A água do mar drena quem tem fruta! Saia dela ou use o barco.', 3200); } }
       if (P.hp <= 0) { P.hp = 0; P.cause = 'Afogado: a água do mar drena a força de quem tem uma fruta do diabo'; die(); }
     }
-    if (Math.hypot(P.vx, P.vz) > 1 && Math.random() < dt * 14) pf(PSN, P.x + (Math.random() - 0.5), wave(P.x, P.z, T) + 0.1, P.z + (Math.random() - 0.5), 0, 0.8, 0, 0.5, 0.5, 1.4, 0xe8f6ff, 0.6, 0, 1);
-  }
+    if (!P.diving && Math.hypot(P.vx, P.vz) > 1 && Math.random() < dt * 14) pf(PSN, P.x + (Math.random() - 0.5), wave(P.x, P.z, T) + 0.1, P.z + (Math.random() - 0.5), 0, 0.8, 0, 0.5, 0.5, 1.4, 0xe8f6ff, 0.6, 0, 1);
+  } else P.diving = false;
   var wingy = P.mode > 0 && isWing(save.act);
   if (P.ground) P.airJ = 0;
-  if (P.jumpBuf > 0 && P.coyote > 0) { P.vy = P.swim ? 9 : 12; P.jumpBuf = 0; P.coyote = 0; P.ground = false; P.airJ = 0; sfx('jump'); }
+  if (P.diving) { /* debaixo d'água: o movimento vertical já foi feito acima */ }
+  else if (P.jumpBuf > 0 && P.coyote > 0) { P.vy = P.swim ? 9 : 12; P.jumpBuf = 0; P.coyote = 0; P.ground = false; P.airJ = 0; sfx('jump'); }
   else if (P.jumpBuf > 0 && !P.ground && !wingy && !P.swim && (P.airJ || 0) < 20) {
     /* pulos no ar: no máximo 20: degrau de ar com anel de energia sob os pés */
     P.airJ = (P.airJ || 0) + 1; P.vy = 11.5 + Math.min(P.airJ, 6) * 0.6; P.jumpBuf = 0; sfx('jump'); sfx('dash');
@@ -5514,16 +6299,18 @@ function updPlayer(dt) {
     if (fDn) P.phH -= fSp * dt; else if (keys.Space) P.phH += fSp * dt;
     P.phH = Math.max(0.5, Math.min(SKY_MAX_H, P.phH)); P.vy += (((gh + P.phH) - P.y) * 4 - P.vy) * Math.min(1, dt * 6); P.ground = false; if (P.vy < -40) P.vy = -40; }
   else if (wingy && keys.Space) { P.vy = Math.min(9, P.vy + 70 * dt); P.ground = false; }
-  if (!P.ground || P.vy > 0) { P.vy -= 32 * dt * (wingy ? 0.4 : 1); if (wingy && !P.phFly && P.vy < -4) P.vy = -4; P.y += P.vy * dt; if (P.y <= gh) { if (awk.on && P.vy < -7 && !P.swim) { P.y = gh; P.vy = Math.min(17, -P.vy * 0.62); P.ground = false; ringFx(P.x, gh + 0.1, P.z, 3, 0xff9cc8, 0.3); sfx('jump'); } else { P.y = gh; P.vy = 0; P.ground = true; } } else P.ground = false; }
+  if (P.diving) { }
+  else if (!P.ground || P.vy > 0) { P.vy -= 32 * dt * (wingy ? 0.4 : 1); if (wingy && !P.phFly && P.vy < -4) P.vy = -4; P.y += P.vy * dt; if (P.y <= gh) { if (awk.on && P.vy < -7 && !P.swim) { P.y = gh; P.vy = Math.min(17, -P.vy * 0.62); P.ground = false; ringFx(P.x, gh + 0.1, P.z, 3, 0xff9cc8, 0.3); sfx('jump'); } else { P.y = gh; P.vy = 0; P.ground = true; } } else P.ground = false; }
   else { if (P.y - gh > 0.35) { P.ground = false; } else { P.y = gh; } }
   if (P.ground) P.coyote = 0.1;
+  if (!P.inWater && P.swim && !P.dead && P.y <= wave(P.x, P.z, T) - 0.4) enterWater(); else if (P.inWater && (!P.swim || P.dead)) exitWater();
   if (!P.god && inLava(P.x, P.z) && P.y < 7) { P.hp -= P.maxHp * 0.25 * dt; P.combat = 6; if (P.hp <= 0) { P.cause = 'Queimado na lava do Vulcão Rubro'; die(); } }
   /* face */
   modeAura(dt);
-  if (swordMesh) swordMesh.visible = true;
+  if (swordMesh) swordMesh.visible = !P.inWater; if (backMesh) backMesh.visible = !P.inWater;
   if (swordMesh && swordMesh.userData.bolts) swordMesh.userData.bolts(T);
   if (backMesh && backMesh.userData.bolts) backMesh.userData.bolts(T);
-  extraSw.forEach(function (m) { m.visible = true; });
+  extraSw.forEach(function (m) { m.visible = !P.inWater; });
   if (P.swing) { P.swing.t += dt; if (!P.swing.hit && P.swing.t >= 0.09) { P.swing.hit = true; swingHit(); } if (P.swing.t >= P.swing.dur) P.swing = null; }
   else if (P.boost && P.boost.t > 0 && !P.boat) { P.face = Math.atan2(P.boost.vx, P.boost.vz); }
   else if (shiftLock || !P.boat) { var cf = camFwd(); P.face = Math.atan2(cf.x, cf.z); }
@@ -5651,6 +6438,7 @@ var FRUIT_MOTIF = {
   tigre: '<g stroke="#2a1200" stroke-width="2.800" stroke-linecap="round" opacity=".75"><path d="M19 29l8 2M20 37l8-1M45 29l-8 2M44 37l-8-1M32 22v5"/></g>',
   urso: '<g fill="#f3d9b6" opacity=".92"><ellipse cx="32" cy="38" rx="6" ry="5"/><circle cx="24" cy="30" r="2.400"/><circle cx="29.500" cy="25.500" r="2.400"/><circle cx="35" cy="25.500" r="2.400"/><circle cx="40.500" cy="30" r="2.400"/></g>',
   prisma: '<path d="M32 20l10 17H22z" fill="#fff" fill-opacity=".55" stroke="#fff" stroke-width="1.400" stroke-linejoin="round"/><path d="M32 20v17M27 28.500l5 8.500 5-8.500" fill="none" stroke="#c07fff" stroke-width="1.200"/>',
+  portao: '<ellipse cx="32" cy="31" rx="7.5" ry="10" fill="#22083f" stroke="#efe0ff" stroke-width="2"/><path d="M32 25c4 0 5 4 2.5 6s-6 1-4.500-2.500" fill="none" stroke="#b98cff" stroke-width="1.500" stroke-linecap="round"/>',
   aguia: '<path d="M32 22c-3 4-8 6-12 6 4 1 7 4 8 8l4-3 4 3c1-4 4-7 8-8-4 0-9-2-12-6z" fill="#fff6dc" stroke="#5a3a10" stroke-width="1.200" stroke-linejoin="round"/>'
 };
 function fruitSvg(id) {
@@ -5793,7 +6581,7 @@ function updQuests(dt) {
   questCheck();
 }
 function openInv() { if (state !== 'play' || P.dead) return; setOpen('inv'); $('inv').hidden = false; renderInv(); }
-function closeAll() { $('quest').hidden = true; $('staff').hidden = true; $('inv').hidden = true; $('gacha').hidden = true; $('adm').hidden = true; setOpen(null); }
+function closeAll() { if (map3.on) closeMap(); $('quest').hidden = true; $('staff').hidden = true; $('inv').hidden = true; $('gacha').hidden = true; $('adm').hidden = true; setOpen(null); }
 $('invGrid').addEventListener('click', function (e) {
   var b = e.target.closest('button'); if (!b) return;
   if (b.getAttribute('data-sw')) { save.eq = b.getAttribute('data-sw'); equipVisual(); }
@@ -6006,6 +6794,7 @@ var mini = $('mini'), mg = mini.getContext('2d'), mbase = document.createElement
 })();
 function mapX(x) { return 70 + x * MS; }
 function mapY(z) { return 70 + z * MS; }
+var miniSkip = 0;
 function drawMini() {
   mg.drawImage(mbase, 0, 0);
   if (sharkE && !sharkE.dead) { mg.fillStyle = '#ff2a2a'; mg.strokeStyle = '#fff'; mg.lineWidth = 1.5; mg.beginPath(); mg.arc(mapX(sharkE.x), mapY(sharkE.z), 5, 0, 6.283); mg.fill(); mg.stroke(); }
@@ -6044,9 +6833,18 @@ function updHud() {
   var np = Object.keys(save.fruits).length;
   setText('goal', 'Capitães ' + save.bosses.length + '/4 · Poderes ' + np + '/6');
   setText('slAtkN', s.n.split(' ')[0] + ' ' + (save.swords[s.id] ? 'Nv' + save.swords[s.id] : ''));
-  setText('slPowN', hasFruit() ? FRUITS[save.act].pw.split(' ').slice(0, 2).join(' ') : 'Sem fruta');
+  setText('slPowN', hasFruit() ? FRUITS[save.act].pw.split(' ').slice(0, 2).join(' ') : (FRUIT_IDS.some(function (k) { return save.fruits[k]; }) ? 'Guardada' : 'Sem fruta'));
   $('slAtk').querySelector('.cd').style.height = clamp(P.cd / s.cd, 0, 1) * 100 + '%';
   $('slPow').querySelector('.cd').style.height = hasFruit() ? clamp(P.pcd / P.pcdMax, 0, 1) * 100 + '%' : '100%';
+  var hfP = hasFruit(); setText('slPowK', hfP ? '1 · CLIQUE' : 'Q');
+  if (hfP) setText('slPowN', pName(save.act, 1));
+  ['slP2', 'slP3'].forEach(function (sid, si) {
+    var el = $(sid); if (el.hidden === hfP) el.hidden = !hfP; if (!hfP) return;
+    var ck = si ? 'p3cd' : 'p2cd', cl = cssHex(FRUITS[save.act].col);
+    setText(sid + 'N', pName(save.act, si + 2)); el.querySelector('.ic').style.color = cl; el.querySelector('.sw').style.background = cl;
+    el.querySelector('.cd').style.height = clamp((P[ck] || 0) / (P[ck + 'Max'] || 1), 0, 1) * 100 + '%';
+  });
+  if (!$('tPow').hidden) { $('tP2').hidden = !hfP; $('tP3').hidden = !hfP; }
   setText('slSpN', SPN2[s.id] || 'Especial'); $('slSp').querySelector('.cd').style.height = clamp(P.scd / P.scdMax, 0, 1) * 100 + '%'; $('slSp').querySelector('.sw').style.background = cssHex(s.col);
   $('slDash').querySelector('.cd').style.height = clamp(P.dashCd / 1.1, 0, 1) * 100 + '%';
   var ready = P.mode <= 0 && hasFruit();
@@ -6057,7 +6855,7 @@ function updHud() {
   if (fkey !== window.__fIc) { window.__fIc = fkey; $('ic_slPow').innerHTML = fkey ? fruitSvg(fkey) : '<svg viewBox="0 0 64 64"><path d="M32 17C22 10 9 17 9 33c0 14 10 23 23 23s23-9 23-23c0-16-13-23-23-16z" fill="none" stroke="#9aa" stroke-width="2" stroke-dasharray="4 4"/></svg>'; }
   if (sk !== window.__sIc) { window.__sIc = sk; var sv = sk === 'punho' ? FIST_SVG : swordSvg(s); $('ic_slAtk').innerHTML = sv; $('ic_slSp').innerHTML = sv; $('ic_slSp').style.opacity = 0.85; }
   if (!window.__fistIc) { window.__fistIc = 1; $('ic_slPunho').innerHTML = FIST_SVG; }
-  $('slAtk').classList.toggle('sel', save.eq !== 'punho'); $('slPunho').classList.toggle('sel', save.eq === 'punho'); $('slPow').classList.toggle('sel', P.mode > 0);
+  var hf9 = hasFruit(), wt9 = !!P.inWater; $('slAtk').classList.toggle('sel', !wt9 && !hf9 && save.eq !== 'punho'); $('slPunho').classList.toggle('sel', !wt9 && !hf9 && save.eq === 'punho'); $('slPow').classList.toggle('sel', hf9);
   $('slPow').querySelector('.sw').style.background = hasFruit() ? cssHex(FRUITS[save.act].col) : 'transparent';
   var it = interactTarget(), pr = $('prompt');
   if (it && !P.dead) { if (pr.hidden) pr.hidden = false; setText('prompt', it.txt); } else if (!pr.hidden) pr.hidden = true;
@@ -6097,8 +6895,9 @@ window.addEventListener('keydown', function (e) {
   if (e.code === 'KeyB') { toggleFS(); return; }
   if (e.code === 'KeyN') { shoutOn = !shoutOn; toast(shoutOn ? 'Voz ligada' : 'Voz desligada'); if (!shoutOn && window.speechSynthesis) try { window.speechSynthesis.cancel(); } catch (er) {} return; }
   if (e.code === 'KeyG') { setQuality(quality === 'alta' ? 'media' : 'alta'); toast('Gráficos: ' + (quality === 'alta' ? 'alta qualidade' : 'modo desempenho')); return; }
-  if (e.code === 'Escape') { if (ui.open && !gBusy) closeAll(); return; }
+  if (e.code === 'Escape') { if (map3.on) { closeMap(); return; } if (ui.open && !gBusy) closeAll(); return; }
   if (e.code === 'KeyI') { if (ui.open === 'inv') closeAll(); else if (!ui.open) openInv(); return; }
+  if (e.code === 'KeyM') { if (map3.on) closeMap(); else if (!ui.open) openMap(); return; }
   if (e.code === 'KeyL') { if (ui.open === 'quest') closeAll(); else if (!ui.open) openQuests(); return; }
   if (ui.open) return;
   keys[e.code] = true;
@@ -6111,8 +6910,8 @@ window.addEventListener('keydown', function (e) {
       else { toggleMode(); if (P.mode > 0 && isWing(save.act)) { P.phFly = true; P.phH = 7; toast('Voando! Espaço sobe · S desce · E de novo para pousar', 3500); } }
     }
   }
-  if (e.code === 'KeyQ') castPower();
-  if (e.code === 'KeyJ') doAttack();
+  if (e.code === 'KeyQ' && !e.repeat) toggleFruitEquip();
+  if (e.code === 'KeyJ') primaryAttack();
   if (e.code === 'KeyT') swordSpecial();
   if (e.code === 'KeyH' && !e.repeat) togglePunho();
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { e.preventDefault(); doDash(); }
@@ -6121,6 +6920,7 @@ window.addEventListener('keydown', function (e) {
   if (e.code === 'KeyK') glacialStrike();
   if (e.code === 'KeyX') hakiObs();
   if (e.code === 'KeyR') hakiRei();
+  if (hasFruit() && /^Digit[1-3]$/.test(e.code)) { if (!e.repeat) castPowerN(parseInt(e.code.slice(5), 10)); return; }
   if (/^Digit[1-9]$/.test(e.code)) { var owned = FRUIT_IDS.filter(function (k) { return save.fruits[k]; }); var idx = parseInt(e.code.slice(5), 10) - 1; if (owned[idx]) { save.act = owned[idx]; toast(FRUITS[save.act].n + ' ativa'); doSave(); } }
 });
 window.addEventListener('keyup', function (e) {
@@ -6132,7 +6932,7 @@ canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 canvas.addEventListener('pointerdown', function (e) {
   if (state !== 'play' || ui.open) return;
   if (shiftLock && !document.pointerLockElement && e.pointerType === 'mouse') { try { canvas.requestPointerLock(); } catch (er) {} }
-  if (e.pointerType === 'mouse' && e.button === 0) { mouseAtk = true; doAttack(); return; }
+  if (e.pointerType === 'mouse' && e.button === 0) { mouseAtk = true; primaryAttack(); return; }
   drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
   try { canvas.setPointerCapture(e.pointerId); } catch (er) {}
 });
@@ -6146,7 +6946,7 @@ canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointerc
 window.addEventListener('pointerup', function (e) { if (e.button === 0 && e.pointerType === 'mouse') mouseAtk = false; });
 canvas.addEventListener('wheel', function (e) { e.preventDefault(); camDist = clamp(camDist + e.deltaY * 0.01, 5, P.boat ? 50 : 18); }, { passive: false });
 
-var isTouch = (window.matchMedia && matchMedia('(pointer:coarse)').matches) || 'ontouchstart' in window;
+var isTouch = (window.matchMedia && matchMedia('(pointer:coarse)').matches) || 'ontouchstart' in window || /[?&]touch/.test(location.search);
 if (isTouch) document.body.classList.add('touch');
 function lockLand() { try { if (screen.orientation && screen.orientation.lock) { var pl = screen.orientation.lock('landscape'); if (pl && pl.catch) pl.catch(function () {}); } } catch (er) {} }
 var joy = $('joy'), knob = $('knob'), joyId = null, JR = 50, joyAnchor = { x: 0, y: 0 };
@@ -6162,7 +6962,26 @@ joy.addEventListener('pointermove', function (e) { if (e.pointerId === joyId) mo
 function joyEnd(e) { if (e.pointerId !== joyId) return; joyId = null; joyVec.x = joyVec.y = 0; knob.style.transform = 'translate(-50%,-50%)'; }
 joy.addEventListener('pointerup', joyEnd); joy.addEventListener('pointercancel', joyEnd);
 function tbtn(id, fn) { $(id).addEventListener('pointerdown', function (e) { e.preventDefault(); if (state === 'play' && !ui.open) fn(); }); }
-tbtn('tAtk', doAttack); tbtn('tPow', castPower); tbtn('tJump', function () { P.jumpBuf = 0.14; }); tbtn('tDash', doDash); tbtn('tUse', interact); tbtn('tForm', toggleMode);
+function holdBtn(id, on) { var el = $(id); function up(e) { on(false); } el.addEventListener('pointerdown', function (e) { e.preventDefault(); if (state === 'play' && !ui.open) on(true); }); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', up); }
+holdBtn('tDive', function (v) { touchDive = v; }); holdBtn('tJump', function (v) { touchUp = v; });
+(function () {
+  var mp = $('map3d'), pts = {};
+  function pc() { return Object.keys(pts).length; }
+  function pdist() { var k = Object.keys(pts); return Math.hypot(pts[k[0]].x - pts[k[1]].x, pts[k[0]].y - pts[k[1]].y); }
+  mp.addEventListener('pointerdown', function (e) { if (e.target.closest('button')) return; pts[e.pointerId] = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, n: Object.keys(pts).length }; try { mp.setPointerCapture(e.pointerId); } catch (er) {} if (pc() === 2) map3.pinch = pdist(); });
+  mp.addEventListener('pointermove', function (e) {
+    var p0 = pts[e.pointerId]; if (!p0) return;
+    if (pc() === 2) { p0.x = e.clientX; p0.y = e.clientY; var d = pdist(); if (map3.pinch > 0) map3.dist = clamp(map3.dist * map3.pinch / Math.max(20, d), 250, 2600); map3.pinch = d; return; }
+    map3.yaw -= (e.clientX - p0.x) * 0.005; map3.pitch = clamp(map3.pitch + (e.clientY - p0.y) * 0.004, 0.35, 1.5);
+    p0.x = e.clientX; p0.y = e.clientY;
+  });
+  function pend(e) { var p0 = pts[e.pointerId]; delete pts[e.pointerId]; map3.pinch = 0; if (e.type === 'pointerup' && p0 && map3.tp && !p0.n && pc() === 0 && Math.hypot(e.clientX - p0.sx, e.clientY - p0.sy) < 8) gateMapPick(e.clientX, e.clientY); }
+  mp.addEventListener('pointerup', pend); mp.addEventListener('pointercancel', pend);
+  mp.addEventListener('wheel', function (e) { e.preventDefault(); map3.dist = clamp(map3.dist * (1 + e.deltaY * 0.001), 250, 2600); }, { passive: false });
+  $('mapClose').addEventListener('click', closeMap);
+  $('mini').addEventListener('click', function () { openMap(); });
+})();
+tbtn('tP2', function () { castPowerN(2); }); tbtn('tP3', function () { castPowerN(3); }); tbtn('tAtk', primaryAttack); tbtn('tPow', toggleFruitEquip); tbtn('tJump', function () { P.jumpBuf = 0.14; }); tbtn('tDash', doDash); tbtn('tUse', interact); tbtn('tForm', toggleMode);
 $('tBag').addEventListener('pointerdown', function (e) { e.preventDefault(); if (state === 'play' && !ui.open) openInv(); });
 tbtn('tSp', swordSpecial); tbtn('tPun', togglePunho); tbtn('tLock', function () { toggleShiftLock(); $('tLock').classList.toggle('on', !!shiftLock); });
 tbtn('tFr', function () {
@@ -6221,6 +7040,7 @@ function sfx(n) {
   try {
     switch (n) {
       case 'roar': sT({ d: 1.2, ty: 'sawtooth', f0: 95, f1: 50, v: 0.3 }); sT({ d: 1.0, ty: 'square', f0: 150, f1: 70, v: 0.12 }); sT({ d: 0.9, ty: 'sawtooth', f0: 220, f1: 110, v: 0.08 }); sN({ d: 1.1, ft: 'lowpass', f0: 1000, f1: 150, v: 0.35 }); sT({ d: 0.3, f0: 120, f1: 35, v: 0.35 }); break;
+      case 'portal': sT({ d: 0.7, ty: 'sine', f0: 160, f1: 880, v: 0.2 }); sT({ d: 0.6, ty: 'triangle', f0: 90, f1: 420, v: 0.1 }); sN({ d: 0.55, f0: 300, f1: 2600, q: 2, v: 0.16, a: 0.05 }); break;
       case 'swing': sN({ d: 0.2, f0: 700, f1: 4200, q: 1.4, v: 0.22, a: 0.02 }); sT({ d: 0.12, ty: 'triangle', f0: 2400, f1: 3600, v: 0.03 }); break;
       case 'swingdark': sfx('swing'); sT({ d: 0.3, ty: 'sawtooth', f0: 120, f1: 60, v: 0.08 }); sN({ d: 0.3, ft: 'lowpass', f0: 600, f1: 120, v: 0.2 }); break;
       case 'hit': sT({ d: 0.16, f0: 180, f1: 45, v: 0.35 }); sN({ d: 0.08, ft: 'lowpass', f0: 3000, f1: 400, v: 0.3 }); sT({ d: 0.06, ty: 'square', f0: 900, f1: 500, v: 0.05 }); break;
@@ -6264,7 +7084,21 @@ $('playBtn').addEventListener('click', function () {
   P.x = SPAWN.x; P.z = SPAWN.z; P.y = SPAWN.y; P.face = Math.PI / 2; yaw = SPAWN.yaw; pitch = 0.34; equipVisual();
   toast('Procure as frutas brilhantes no mapa e fale com o Mercador, na casa grande', 3800);
 });
+if (/onrender\.com$/.test(location.hostname) || location.port === '3000') $('srvLink').hidden = true;
 if (hadSave) { $('wipeBtn').hidden = false; $('playBtn').textContent = 'Continuar'; }
+/* prepara os shaders do 3D enquanto a tela inicial está aberta: o Zarpar entra direto, sem travar */
+setTimeout(function () {
+  try {
+    /* no celular as luzes pontuais (farol, lanterna, lava, navios) saem: cada uma pesa em todos os pixels */
+    if (MOBILE) scene.traverse(function (o) { if (o.isPointLight) o.visible = false; });
+    renderer.compile(scene, camera);
+    /* um quadro escondido com tudo visível: envia modelos e texturas para a GPU antes do jogador entrar */
+    var fcl = []; scene.traverse(function (o) { if (o.frustumCulled) { fcl.push(o); o.frustumCulled = false; } });
+    renderer.render(scene, camera);
+    fcl.forEach(function (o) { o.frustumCulled = true; });
+  } catch (er) {}
+  $('playBtn').disabled = false; if (!hadSave) $('playBtn').textContent = 'Zarpar';
+}, 30);
 $('wipeBtn').addEventListener('click', function () { try { localStorage.removeItem('mar-das-frutas-v1'); } catch (e) {} location.reload(); });
 if (isTouch) {
   $('hint') && 0;
@@ -6297,7 +7131,7 @@ function initComposer() {
 function setQuality(q) {
   quality = q;
   var hi = q === 'alta', dpr = window.devicePixelRatio || 1;
-  outlineOn = hi; outlineMeshes.forEach(function (m) { m.visible = hi; });
+  outlineOn = hi && !REAL3D; outlineMeshes.forEach(function (m) { m.visible = hi; });
   renderer.setPixelRatio(hi ? Math.min(dpr, 1.5) : 1);
   var tm = (hi && composer) ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
   if (renderer.toneMapping !== tm) {
@@ -6317,7 +7151,7 @@ function resize() {
     composer.setSize(w * (composerMS ? pr : 1), h * (composerMS ? pr : 1));
   }
   var sc = renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
-  PSA.mat.uniforms.uScale.value = sc; PSN.mat.uniforms.uScale.value = sc;
+  PSA.mat.uniforms.uScale.value = sc; PSN.mat.uniforms.uScale.value = sc; FIRE.mat.uniforms.uScale.value = sc;
 }
 if (window.ResizeObserver) new ResizeObserver(resize).observe(stageEl);
 window.addEventListener('resize', resize); resize();
@@ -6332,11 +7166,11 @@ function setGfx(l, say) {
     if (l === 0) { renderer.setPixelRatio(0.75); resize(); }
   } catch (er) {}
   var b = document.getElementById('tGfx'); if (b) b.textContent = GFX_NAMES[l];
-  try { localStorage.setItem('mdf-gfx', String(l)); } catch (er) {}
+  try { localStorage.setItem('mdf-gfx2', String(l)); } catch (er) {}
   if (say) toast('Gráficos: ' + GFX_NAMES[l] + (l === 0 ? ' (mais rápido)' : l === 2 ? ' (mais bonito)' : ''), 2200);
 }
 if (isTouch) {
-  var gl0 = 1; try { var gs = parseInt(localStorage.getItem('mdf-gfx'), 10); if (gs >= 0 && gs <= 2) gl0 = gs; } catch (er) {}
+  var gl0 = MOBILE ? 0 : 1; try { var gs = parseInt(localStorage.getItem('mdf-gfx2'), 10); if (gs >= 0 && gs <= 2) gl0 = gs; } catch (er) {}
   setGfx(gl0, false);
   $('tGfx').addEventListener('pointerdown', function (e) { e.preventDefault(); if (state === 'play' && !ui.open) setGfx((gfxLevel + 1) % 3, true); });
 }
@@ -6366,10 +7200,17 @@ function updateGame(dt) {
   var dfa = Math.atan2(Math.sin(P.face - pch.g.rotation.y), Math.cos(P.face - pch.g.rotation.y)); pch.g.rotation.y += dfa * Math.min(1, dt * 16);
   var sp = Math.hypot(P.vx, P.vz), wp = (pch.wp || 0) + dt * Math.min(sp, 12) * 1.25; pch.wp = wp;
   if (P.boat) { pch.legL.rotation.x = pch.legR.rotation.x = 0; pch.armL.rotation.x = pch.armR.rotation.x = 0.1; }
+  else if (P.swim && P.mode <= 0 && !hasFruit()) {
+    /* nadando: braçadas de crawl quando anda ou mergulha; parado, bate pernas e mexe os braços para boiar */
+    var ksw = Math.min(1, dt * 10), mvw = sp > 0.8 || (P.diving && Math.abs(P.vy) > 1);
+    if (mvw) { var stw = T * 5.5; pch.armL.rotation.x = -(stw % 6.283); pch.armR.rotation.x = -((stw + 3.1416) % 6.283); smr(pch.legL, 0.15 + Math.sin(T * 12) * 0.35, ksw); smr(pch.legR, 0.15 - Math.sin(T * 12) * 0.35, ksw); }
+    else { smr(pch.armL, -0.7 + Math.sin(T * 3) * 0.5, ksw); smr(pch.armR, -0.7 - Math.sin(T * 3) * 0.5, ksw); smr(pch.legL, 0.2 + Math.sin(T * 4) * 0.3, ksw); smr(pch.legR, 0.2 - Math.sin(T * 4) * 0.3, ksw); }
+    pch.body.position.y += ((mvw ? 0.75 : 0.1) - pch.body.position.y) * ksw;
+  }
   else if (!P.ground) { var kz0 = Math.min(1, dt * 8); smr(pch.legL, 0.5, kz0); smr(pch.legR, -0.4, kz0); smr(pch.armL, -2.4, kz0); if (!P.swing) smr(pch.armR, -2.4, kz0); }
   else if (sp > 0.6) { var kz1 = Math.min(1, dt * 16), wz1 = (P.vx * Math.sin(P.face) + P.vz * Math.cos(P.face)) < -0.3 ? -1 : 1, az1 = 0.55 + Math.min(sp, 9) * 0.07, sw = Math.sin(wp) * az1 * wz1; smr(pch.legL, sw, kz1); smr(pch.legR, -sw, kz1); smr(pch.armL, -sw * 1.1, kz1); smr(pch.armR, sw * 0.8, kz1); pch.body.position.y += (Math.abs(Math.cos(wp)) * 0.08 - pch.body.position.y) * kz1; }
   else { var kz2 = Math.min(1, dt * 6); smr(pch.legL, 0, kz2); smr(pch.legR, 0, kz2); smr(pch.armL, Math.sin(T * 2) * 0.09, kz2); smr(pch.armR, Math.sin(T * 2 + 1) * 0.09, kz2); pch.body.position.y += (0 - pch.body.position.y) * kz2; }
-  { var lz3 = P.vx * Math.sin(P.face) + P.vz * Math.cos(P.face), lt3 = (P.boost && P.boost.t > 0 && !P.boat) ? 0.7 : ((P.ground && !P.boat) ? Math.max(-0.12, Math.min(0.2, lz3 * 0.018)) : 0.05); pch.body.rotation.x += (lt3 - pch.body.rotation.x) * Math.min(1, dt * (lt3 > 0.5 ? 22 : 8)); }
+  { var lz3 = P.vx * Math.sin(P.face) + P.vz * Math.cos(P.face), lt3 = (P.boost && P.boost.t > 0 && !P.boat) ? 0.7 : ((P.ground && !P.boat) ? Math.max(-0.12, Math.min(0.2, lz3 * 0.018)) : 0.05); if (P.swim && !P.boat && P.mode <= 0 && !hasFruit()) { var mv3 = Math.hypot(P.vx, P.vz) > 0.8 || (P.diving && Math.abs(P.vy) > 1); lt3 = mv3 ? (P.diving ? clamp(1.35 - P.vy * 0.08, 0.6, 2.0) : 1.3) : (P.diving ? 0.9 : 0.2); } pch.body.rotation.x += (lt3 - pch.body.rotation.x) * Math.min(1, dt * (lt3 > 0.5 ? 22 : 8)); }
   if (P.boost && P.boost.t > 0 && !P.boat) { var kd9 = Math.min(1, dt * 20); smr(pch.armL, 1.1, kd9); if (!P.swing) smr(pch.armR, 1.1, kd9); }
   if (P.swing) {
     var k = clamp(P.swing.t / P.swing.dur, 0, 1);
@@ -6381,9 +7222,13 @@ function updateGame(dt) {
       pch.body.rotation.y = (P.swing.side ? 1 : -1) * 0.35 * pe;
     } else { pch.armR.rotation.x = lerp(-2.7, 0.5, k * k); pch.body.rotation.y = lerp(0.5, -0.5, k); }
   } else pch.body.rotation.y *= 0.8;
-  if (!P.swing && P.ground && sp > 0.6 && !P.boat) pch.body.rotation.y = Math.sin(wp) * 0.14;
+  if (!P.swing && P.ground && sp > 0.6 && !P.boat && !(P.swim && !hasFruit())) pch.body.rotation.y = Math.sin(wp) * 0.14;
   pch.torso.scale.x = 1 + Math.sin(T * 2.2) * 0.014; pch.torso.scale.z = 0.7 + Math.sin(T * 2.2 + 0.6) * 0.012; if (P.ground && sp <= 0.6 && !P.swing) pch.body.rotation.z = Math.sin(T * 1.1) * 0.012; else pch.body.rotation.z *= 0.8;
   if (P.inv > 0 && Math.floor(T * 30) % 2) pch.g.visible = P.inv > 0.35 ? true : false;
+  /* Expansão de Chamas: junta as mãos na frente para carregar o fogo e abre os braços ao soltar */
+  if (P.fireChg) { var kfc = Math.min(1, dt * 14), pfc = Math.min(1, P.fireChg.t / P.fireChg.dur); smr(pch.armR, -1.35 - pfc * 0.2, kfc); smr(pch.armL, -1.35 - pfc * 0.2, kfc); pch.armR.rotation.z += (-0.42 - pch.armR.rotation.z) * kfc; pch.armL.rotation.z += (0.42 - pch.armL.rotation.z) * kfc; pch.body.rotation.y *= 0.5; }
+  else if (P.fireRel > 0) { var kfr = Math.min(1, dt * 22); smr(pch.armR, -0.5, kfr); smr(pch.armL, -0.5, kfr); pch.armR.rotation.z += (1.35 - pch.armR.rotation.z) * kfr; pch.armL.rotation.z += (-1.35 - pch.armL.rotation.z) * kfr; }
+  else if (pch.armR.rotation.z !== 0 || pch.armL.rotation.z !== 0) { var kfz = Math.min(1, dt * 10); pch.armR.rotation.z *= 1 - kfz; pch.armL.rotation.z *= 1 - kfz; if (Math.abs(pch.armR.rotation.z) < 0.002) pch.armR.rotation.z = pch.armL.rotation.z = 0; }
   pch.stretch = P.swing ? (save.eq === 'punho' ? 1 : 0.4) : 0;
   rigIK(dt);
   updForm(dt); updHaki(dt);
@@ -6912,7 +7757,7 @@ buildNavy();
 buildGhost();
 var fireV = new THREE.Vector3();
 function updFireFists(dt) {
-  var on = save.act === 'chama' && state === 'play' && !P.dead && !P.boat && pch.body.visible;
+  var on = save.act === 'chama' && state === 'play' && !P.dead && !P.boat && !P.diving && pch.body.visible;
   [pch.hand, pch.armL.hand].forEach(function (h, hi) {
     var f = h.userData.flame || (on ? makeFlame(h) : null);
     if (!f) return;
@@ -6929,12 +7774,63 @@ function updFireFists(dt) {
     if (Math.random() < dt * 10) pf(PSN, fireV.x, fireV.y + 0.4, fireV.z, (Math.random() - 0.5) * 0.4, 1.2, (Math.random() - 0.5) * 0.4, 0.9, 0.4, 1.0, 0x2a1810, 0.35, -0.3, 0.5);
   });
 }
+/* câmera debaixo d'água: névoa azul curta, tom azulado na tela e a superfície vista por baixo */
+var uwOn = false, uwFog = { c: new THREE.Color(), n: 220, f: 1150 };
+var map3 = { on: false, yaw: 0, pitch: 0.95, dist: 1650, cx: 150, cz: 90, drag: null, labels: [], beam: null, pinch: 0 };
+function openMap() {
+  if (state !== 'play' || ui.open || map3.on) return;
+  if (uwOn) { toast('Suba à superfície para abrir o mapa', 1800); return; }
+  setOpen('map'); map3.on = true; map3.yaw = yaw;
+  map3.fogN = scene.fog.near; map3.fogF = scene.fog.far; map3.camF = camera.far;
+  scene.fog.near = 3200; scene.fog.far = 7500; camera.far = 9000; camera.updateProjectionMatrix();
+  if (!map3.beam) {
+    map3.beam = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 420, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xff4a4a, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+    scene.add(map3.beam);
+    var box = $('mapLabels');
+    ISL.forEach(function (I) { var d = document.createElement('div'); d.className = 'mapLbl'; d.textContent = I.n; box.appendChild(d); map3.labels.push({ el: d, x: I.cx, y: I.H + 12, z: I.cz }); });
+    var me = document.createElement('div'); me.className = 'mapLbl me'; me.textContent = 'Você'; box.appendChild(me); map3.labels.push({ el: me, me: true });
+  }
+  map3.beam.visible = true; $('map3d').hidden = false; mapScene(true);
+}
+function mapScene(on) { $('hud').style.visibility = on ? 'hidden' : ''; sea.visible = sea2.visible = bedMesh.visible = !on; clouds.forEach(function (c) { c.visible = !on; }); farSea.scale.set(on ? 4 : 1, on ? 4 : 1, 1); }
+function closeMap() {
+  if (!map3.on) return;
+  map3.on = false; gateMapEnd(); $('map3d').hidden = true; if (map3.beam) map3.beam.visible = false; mapScene(false);
+  scene.fog.near = map3.fogN; scene.fog.far = map3.fogF; camera.far = map3.camF; camera.updateProjectionMatrix();
+  if (ui.open === 'map') setOpen(null);
+}
+function updMap3d() {
+  var hp = Math.cos(map3.pitch) * map3.dist;
+  camera.position.set(map3.cx + Math.sin(map3.yaw) * hp, Math.sin(map3.pitch) * map3.dist, map3.cz + Math.cos(map3.yaw) * hp);
+  camera.lookAt(map3.cx, 0, map3.cz);
+  var px = P.boat ? boat.x : P.x, pz = P.boat ? boat.z : P.z;
+  map3.beam.position.set(px, 210, pz); map3.beam.material.opacity = 0.45 + Math.sin(T * 4) * 0.15;
+  var w = stageEl.clientWidth, h = stageEl.clientHeight, v = new THREE.Vector3();
+  camera.updateMatrixWorld();
+  map3.labels.forEach(function (L) {
+    if (L.me) v.set(px, 75, pz); else v.set(L.x, L.y, L.z);
+    v.project(camera);
+    var vis = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
+    L.el.style.display = vis ? 'block' : 'none';
+    if (vis) { L.el.style.left = ((v.x + 1) / 2 * w) + 'px'; L.el.style.top = ((1 - v.y) / 2 * h) + 'px'; }
+  });
+}
+function updUnderwater() {
+  var uw = state === 'play' && !map3.on && !P.boat && camera.position.y < wave(camera.position.x, camera.position.z, T) - 0.05 && groundH(camera.position.x, camera.position.z) < camera.position.y;
+  if (uw !== uwOn) {
+    uwOn = uw; $('uw').classList.toggle('on', uw);
+    if (uw) { uwFog.c.copy(scene.fog.color); uwFog.n = scene.fog.near; uwFog.f = scene.fog.far; scene.fog.color.setHex(0x0d5f8a); scene.fog.near = 2; scene.fog.far = 75; }
+    else { scene.fog.color.copy(uwFog.c); scene.fog.near = uwFog.n; scene.fog.far = uwFog.f; }
+    if (sea.material) { sea.material.side = uw ? THREE.DoubleSide : THREE.FrontSide; sea.material.needsUpdate = true; }
+  }
+  var tb = $('tDive'); if (tb && document.body.classList.contains('touch')) tb.hidden = !(state === 'play' && P.swim && !P.boat && P.mode <= 0 && !hasFruit());
+}
 function frameBody(now) {
   var dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; if (slowT > 0) { slowT -= dt; dt *= 0.2; } T += dt;
   if (state === 'play' && (!ui.open || ui.open === 'win')) updateGame(dt);
   else if (state === 'play') { updHud(); }
   else { yaw += dt * 0.12; pch.g.position.set(P.x, P.y, P.z); }
-  if (state === 'play') drawMini();
+  if (state === 'play' && (!MOBILE || (++miniSkip % 3 === 0))) drawMini();
   /* barco, mar, partículas */
   var by = wave(boat.x, boat.z, T);
   var bfx = Math.sin(boat.h), bfz = Math.cos(boat.h), wF = wave(boat.x + bfx * 5, boat.z + bfz * 5, T), wB = wave(boat.x - bfx * 5, boat.z - bfz * 5, T), wR = wave(boat.x + bfz * 2, boat.z - bfx * 2, T), wL = wave(boat.x - bfz * 2, boat.z + bfx * 2, T);
@@ -6956,13 +7852,14 @@ function frameBody(now) {
   camT.x += (tgt.x - camT.x) * Math.min(1, dt * 12); camT.y += (tgt.y - camT.y) * Math.min(1, dt * 8); camT.z += (tgt.z - camT.z) * Math.min(1, dt * 12);
   var cp = Math.cos(pitch) * camDist, sh = shake > 0 ? shake : 0; shake = Math.max(0, shake - dt * 1.2);
   var cx = camT.x + Math.sin(yaw) * cp + (Math.random() - 0.5) * sh, cz = camT.z + Math.cos(yaw) * cp + (Math.random() - 0.5) * sh, cy = camT.y + Math.sin(pitch) * camDist + (Math.random() - 0.5) * sh;
-  var minY = Math.max(groundH(cx, cz), 0) + 1.2; if (cy < minY) cy = minY;
+  var minY = (P.diving && !P.boat) ? groundH(cx, cz) + 0.6 : Math.max(groundH(cx, cz), 0) + 1.2; if (cy < minY) cy = minY;
   shoulder += ((shiftLock && !P.boat ? 1.5 : 0) - shoulder) * Math.min(1, dt * 8);
   var sx = Math.cos(yaw) * shoulder, sz = -Math.sin(yaw) * shoulder;
   camera.position.set(cx + sx, cy, cz + sz); camera.lookAt(camT.x + sx, camT.y, camT.z + sz);
+  if (map3.on) updMap3d();
   sun.position.set(camT.x + SUN.x * 130, camT.y + SUN.y * 130, camT.z + SUN.z * 130); sun.target.position.copy(camT);
   skyDome.position.copy(camera.position);
-  updSea();
+  updSea(); updSeabed(); updUnderwater();
   foamMats.forEach(function (m, i) { m.opacity = 0.75 + 0.25 * Math.sin(T * 1.4 + i); });
   lavaLight.intensity = 2.8 + Math.sin(T * 7) * 0.3 + Math.sin(T * 13.3) * 0.2;
   updLava(dt);
@@ -7024,7 +7921,8 @@ requestAnimationFrame(frame);
     s.scale.set(4, 1, 1); s.position.y = 3.3; s.renderOrder = 999; return s;
   }
   function addRemote(s) {
-    var p = PAL[s.i % PAL.length];
+    var hi = 0, si = String(s.i); for (var q = 0; q < si.length; q++) hi = (hi * 31 + si.charCodeAt(q)) >>> 0;
+    var p = PAL[hi % PAL.length];
     var h = makeHuman({ skin: p[0], shirt: p[1], jacket: p[2], pants: p[3], boots: p[4], sash: p[5], hat: 'palha', hatCol: p[5], eye: 0x2a2a2a, hairCol: 0x2a1a10, scale: 1 });
     h.g.position.set(s.x, s.y, s.z); scene.add(h.g);
     var tag = tagSprite(s.n); h.g.add(tag);
@@ -7041,10 +7939,37 @@ requestAnimationFrame(frame);
       r.h.g.visible = true;
     }
     for (var k in remotes) if (!seen[k]) delRemote(k);
-    hud.textContent = '🌐 ' + online + (online === 1 ? ' jogador' : ' jogadores') + ' online · v86';
+    hud.textContent = '🌐 ' + online + (online === 1 ? ' jogador' : ' jogadores') + (room ? ' no app' : ' online') + ' · v86';
+  }
+  /* No app de desktop (artifact) o jogo não pode abrir WebSocket para fora: usa a sala ao vivo do próprio app */
+  var room = null;
+  function rnum(v, lo, hi) { return (typeof v === 'number' && isFinite(v)) ? Math.max(lo, Math.min(hi, v)) : 0; }
+  function roomPoll() {
+    if (!room) return;
+    var ps = room.peers(), out = [], n = 0;
+    for (var i = 0; i < ps.length; i++) {
+      var pp = ps[i]; if (pp.kind !== 'viewer') continue;
+      var pr = pp.presence || {}; if (typeof pr.x !== 'number') continue;
+      n++; if (pp.sameTab) continue;
+      out.push({ i: pp.peer, n: String(pr.n || 'Pirata').replace(/[^\p{L}\p{N} _.-]/gu, '').slice(0, 16) || 'Pirata', x: rnum(pr.x, -5000, 5000), y: rnum(pr.y, -200, 400), z: rnum(pr.z, -5000, 5000), f: rnum(pr.f, -10, 10), a: pr.a ? 1 : 0, m: pr.m ? 1 : 0, md: pr.md ? 1 : 0, fr: FRUITS[pr.fr] ? pr.fr : '' });
+    }
+    onState({ n: Math.max(1, n), p: out });
+  }
+  function connectRoom() {
+    var cl = window.claude;
+    if (!cl || typeof cl.use !== 'function') { hud.textContent = '🎮 modo offline · v86'; return; }
+    hud.textContent = '🌐 entrando na sala…';
+    cl.use('room').then(function (r) {
+      if (!r) { hud.textContent = '🎮 modo offline · v86'; return; }
+      room = r;
+      r.onConnection(function (c) { if (!c) hud.textContent = '🌐 reconectando…'; }, function () { room = null; for (var k in remotes) delRemote(k); hud.textContent = '🎮 modo offline · v86'; });
+      setInterval(roomPoll, 100);
+    }, function () { hud.textContent = '🎮 modo offline · v86'; });
   }
   function connect() {
     if (!alive) return;
+    var srv = /onrender\.com$/.test(location.hostname) || (location.hostname === 'localhost' && (location.port === '3000' || (!location.port && location.protocol === 'https:')));
+    if (!srv) { connectRoom(); return; }
     try { var inApp = location.protocol === 'file:' || (location.hostname === 'localhost' && !location.port && location.protocol === 'https:') || location.protocol === 'capacitor:'; ws = new WebSocket(inApp ? 'wss://mar-das-frutas-fsn2.onrender.com/ws' : (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'); } catch (e) { hud.textContent = '🌐 solo'; return; }
     ws.onopen = function () { retry = 0; hud.textContent = '🌐 online'; };
     ws.onmessage = function (ev) {
@@ -7060,6 +7985,11 @@ requestAnimationFrame(frame);
     ws.onerror = function () { try { ws.close(); } catch (e) {} };
   }
   function sendState() {
+    if (room) {
+      if (!room.connected()) return;
+      room.presence({ n: pname, x: +P.x.toFixed(2), y: +P.y.toFixed(2), z: +P.z.toFixed(2), f: +P.face.toFixed(2), a: P.swing ? 1 : 0, m: P.mode > 0 ? 1 : 0, md: P.boat ? 1 : 0, fr: save.act || '' }).catch(function () {});
+      return;
+    }
     if (!ws || ws.readyState !== 1) return;
     ws.send(JSON.stringify({ t: 'u', n: pname, x: +P.x.toFixed(2), y: +P.y.toFixed(2), z: +P.z.toFixed(2), f: +P.face.toFixed(2), a: P.swing ? 1 : 0, m: P.mode > 0, md: P.boat, fr: save.act || '', hp: Math.round(P.hp), mh: Math.round(P.maxHp), lv: save.lvl }));
   }
@@ -7117,5 +8047,7 @@ requestAnimationFrame(frame);
   connect(); setInterval(sendState, 100); requestAnimationFrame(loop);
   window.addEventListener('beforeunload', function () { alive = false; try { ws.close(); } catch (e) {} });
 })();
-})();
+}
+/* mostra a tela inicial primeiro e só depois monta o mundo (no celular a tela aparecia só no fim) */
+(function () { var go = false; function run() { if (go) return; go = true; setTimeout(__mdfMain, 20); } requestAnimationFrame(run); setTimeout(run, 400); })();
 </script>
